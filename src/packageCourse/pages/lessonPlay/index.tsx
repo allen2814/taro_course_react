@@ -1,4 +1,13 @@
-import { Image, ScrollView, Slider, Text, Video, View } from '@tarojs/components'
+import {
+  CoverImage,
+  CoverView,
+  Image,
+  ScrollView,
+  Slider,
+  Text,
+  Video,
+  View,
+} from '@tarojs/components'
 import Taro, { getCurrentInstance, nextTick } from '@tarojs/taro'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -14,6 +23,8 @@ const ORANGE = '#ff5730'
 const COURSE_TITLE = '课程名课程名课程名'
 
 const VIDEO_ID = 'lessonPlayMainVideo'
+/** 全屏 cover-view 内进度条，用于 SelectorQuery */
+const FS_PROGRESS_TRACK_ID = 'lessonPlayFsProgressTrack'
 
 /** 微信 `VideoContext.playbackRate` 常用档位（以基础库为准，0.75 等可能无效） */
 const PLAYBACK_RATE_OPTIONS = [0.5, 0.8, 1.0, 1.25, 1.5, 2.0] as const
@@ -26,6 +37,10 @@ function formatTime(sec: number) {
   return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`
 }
 
+function clamp(n: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, n))
+}
+
 /** 播放中：暂停（双竖条），避免用「暂停」二字撑满小圆钮 */
 function PauseBarsIcon() {
   return (
@@ -36,7 +51,7 @@ function PauseBarsIcon() {
   )
 }
 
-/** 全屏：四角框线图标 */
+/** 进入原生全屏：四角向外 */
 function FullscreenCornersIcon() {
   return (
     <View className='relative box-border h-[14px] w-[14px]'>
@@ -48,6 +63,64 @@ function FullscreenCornersIcon() {
   )
 }
 
+/** 原生全屏内：暂停图标（仅 cover-view） */
+function CoverPauseBars() {
+  return (
+    <CoverView
+      style={{
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '100%',
+        height: '100%',
+      }}
+    >
+      <CoverView style={{ width: '2px', height: '10px', backgroundColor: '#ffffff' }} />
+      <CoverView style={{ width: '3px', height: '1px' }} />
+      <CoverView style={{ width: '2px', height: '10px', backgroundColor: '#ffffff' }} />
+    </CoverView>
+  )
+}
+
+/** 原生全屏内：缩小图标（仅 cover-view） */
+function CoverShrinkIcon() {
+  return (
+    <CoverView
+      style={{
+        position: 'relative',
+        width: '14px',
+        height: '14px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <CoverView
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          right: 0,
+          bottom: 0,
+          borderWidth: '1px',
+          borderStyle: 'solid',
+          borderColor: 'rgba(255,255,255,0.9)',
+        }}
+      />
+      <CoverView
+        style={{
+          width: '6px',
+          height: '6px',
+          borderWidth: '1px',
+          borderStyle: 'solid',
+          borderColor: '#ffffff',
+        }}
+      />
+    </CoverView>
+  )
+}
+
 export default function LessonPlayPage() {
   const [activeLessonId, setActiveLessonId] = useState(() => OFFICIAL_LESSONS[0]?.id ?? 'l1')
   const [duration, setDuration] = useState(0)
@@ -56,8 +129,14 @@ export default function LessonPlayPage() {
   const [sliderDragging, setSliderDragging] = useState(false)
   const [seekPreview, setSeekPreview] = useState(0)
   const [playbackRate, setPlaybackRate] = useState(1)
+  /** 微信原生全屏（横屏等由系统/Video 处理） */
+  const [videoFullscreen, setVideoFullscreen] = useState(false)
+  /** 原生全屏下：点视频区域切换自定义条显隐（须用 cover-view 叠在 video 上） */
+  const [nativeFsControlsVisible, setNativeFsControlsVisible] = useState(true)
 
   const videoCtxRef = useRef<Taro.VideoContext | null>(null)
+  /** 全屏进度拖动手势：缓存轨道矩形，避免每帧 query */
+  const fsTrackRectRef = useRef<{ left: number; width: number } | null>(null)
 
   const bindVideoContext = useCallback(() => {
     nextTick(() => {
@@ -85,6 +164,9 @@ export default function LessonPlayPage() {
     setSliderDragging(false)
     setSeekPreview(0)
     setPlaybackRate(1)
+    setVideoFullscreen(false)
+    setNativeFsControlsVisible(true)
+    fsTrackRectRef.current = null
     bindVideoContext()
   }, [activeLessonId, bindVideoContext])
 
@@ -113,9 +195,31 @@ export default function LessonPlayPage() {
     setSliderDragging(false)
   }
 
-  const requestFullscreen = () => {
-    videoCtxRef.current?.requestFullScreen({ direction: 0 })
-  }
+  const requestNativeFullscreen = useCallback(() => {
+    setNativeFsControlsVisible(false)
+    const ctx = videoCtxRef.current as unknown as {
+      requestFullScreen?: (opts?: { direction?: number }) => void
+    } | null
+    try {
+      ctx?.requestFullScreen?.({ direction: 90 })
+    } catch {
+      Taro.showToast({ title: '无法进入全屏', icon: 'none' })
+    }
+  }, [])
+
+  const exitNativeFullscreen = useCallback(() => {
+    const ctx = videoCtxRef.current as unknown as { exitFullScreen?: () => void } | null
+    try {
+      ctx?.exitFullScreen?.()
+    } catch {
+      /* 忽略 */
+    }
+  }, [])
+
+  const toggleNativeFsControls = useCallback(() => {
+    if (!videoFullscreen) return
+    setNativeFsControlsVisible((v) => !v)
+  }, [videoFullscreen])
 
   const skipSeconds = (delta: number) => {
     const ctx = videoCtxRef.current
@@ -128,6 +232,17 @@ export default function LessonPlayPage() {
     setSeekPreview(next)
     setSliderDragging(false)
   }
+
+  const showPortraitCenterPlay = !videoFullscreen && !playing
+  const showPortraitBottomBar = !videoFullscreen
+
+  const showFsTapLayer = videoFullscreen
+  const showFsCenterPlay = videoFullscreen && !playing && nativeFsControlsVisible
+  const showFsBottomBar = videoFullscreen && nativeFsControlsVisible
+
+  const fsProgressRatio =
+    duration > 0 ? clamp((sliderDragging ? seekPreview : currentTime) / duration, 0, 1) : 0
+  const fsPlayedPct = `${Math.round(fsProgressRatio * 1000) / 10}%`
 
   const openPlaybackRateSheet = () => {
     Taro.showActionSheet({
@@ -145,6 +260,50 @@ export default function LessonPlayPage() {
     })
   }
 
+  const handleFsTrackTouchStart = (e: any) => {
+    if (duration <= 0) return
+    const touch = e.touches?.[0]
+    if (!touch) return
+    Taro.createSelectorQuery()
+      .select(`#${FS_PROGRESS_TRACK_ID}`)
+      .boundingClientRect()
+      .exec((res) => {
+        const raw = res[0]
+        const rect = Array.isArray(raw) ? raw[0] : raw
+        if (!rect || typeof rect.width !== 'number' || rect.width <= 0) return
+        fsTrackRectRef.current = { left: rect.left, width: rect.width }
+        setSliderDragging(true)
+        const ratio = clamp((touch.clientX - rect.left) / rect.width, 0, 1)
+        setSeekPreview(ratio * duration)
+      })
+  }
+
+  const handleFsTrackTouchMove = (e: any) => {
+    const rect = fsTrackRectRef.current
+    if (!rect || duration <= 0) return
+    const touch = e.touches?.[0]
+    if (!touch) return
+    const ratio = clamp((touch.clientX - rect.left) / rect.width, 0, 1)
+    setSeekPreview(ratio * duration)
+  }
+
+  const handleFsTrackTouchEnd = (e: any) => {
+    const rect = fsTrackRectRef.current
+    fsTrackRectRef.current = null
+    const touch = e.changedTouches?.[0] ?? e.touches?.[0]
+    if (!rect || !touch || duration <= 0) {
+      setSliderDragging(false)
+      return
+    }
+    const ratio = clamp((touch.clientX - rect.left) / rect.width, 0, 1)
+    handleSeekComplete(ratio * duration)
+  }
+
+  const handleFsTrackTouchCancel = () => {
+    fsTrackRectRef.current = null
+    setSliderDragging(false)
+  }
+
   return (
     <View className='box-border flex h-screen w-full flex-col overflow-hidden bg-white'>
       <View
@@ -152,12 +311,15 @@ export default function LessonPlayPage() {
         style={{ height: '35vh' }}
       >
         {currentLesson ? (
-          <>
+          <View className='relative box-border h-full w-full'>
             <Video
               id={VIDEO_ID}
               key={activeLessonId}
               className='block h-full w-full'
               src={LESSON_DEMO_VIDEO_SRC}
+              title={COURSE_TITLE}
+              direction={90}
+              enableAutoRotation
               controls={false}
               showCenterPlayBtn={false}
               showProgress={false}
@@ -177,11 +339,241 @@ export default function LessonPlayPage() {
               onPlay={() => setPlaying(true)}
               onPause={() => setPlaying(false)}
               onEnded={() => setPlaying(false)}
-            />
+              onFullScreenChange={(e) => {
+                const fs = e.detail?.fullScreen
+                const on = fs === true || fs === 1
+                setVideoFullscreen(on)
+                if (!on) {
+                  setNativeFsControlsVisible(true)
+                  fsTrackRectRef.current = null
+                  setSliderDragging(false)
+                }
+              }}
+            >
+              {showFsTapLayer ? (
+                <CoverView
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    zIndex: 5,
+                  }}
+                  onClick={toggleNativeFsControls}
+                />
+              ) : null}
 
-            {!playing ? (
+              {showFsCenterPlay ? (
+                <CoverView
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    zIndex: 6,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                  onClick={togglePlay}
+                >
+                  <CoverView
+                    style={{
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '20px',
+                      backgroundColor: 'rgba(0,0,0,0.45)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <CoverImage
+                      src={INDEX_PAGE_IMAGES.playIcon}
+                      style={{ width: '18px', height: '18px', marginLeft: '2px' }}
+                    />
+                  </CoverView>
+                </CoverView>
+              ) : null}
+
+              {showFsBottomBar ? (
+                <CoverView
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    zIndex: 10,
+                    paddingLeft: '10px',
+                    paddingRight: '10px',
+                    paddingBottom: '8px',
+                    paddingTop: '10px',
+                    backgroundColor: 'rgba(0,0,0,0.62)',
+                  }}
+                >
+                  <CoverView
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: '8px',
+                    }}
+                  >
+                    <CoverView
+                      style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}
+                      onClick={() => skipSeconds(-10)}
+                    >
+                      <CoverView style={{ fontSize: '11px', color: 'rgba(255,255,255,0.95)', fontWeight: '500' }}>
+                        后退10秒
+                      </CoverView>
+                    </CoverView>
+                    <CoverView
+                      style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}
+                      onClick={() => skipSeconds(10)}
+                    >
+                      <CoverView style={{ fontSize: '11px', color: 'rgba(255,255,255,0.95)', fontWeight: '500' }}>
+                        前进10秒
+                      </CoverView>
+                    </CoverView>
+                    <CoverView onClick={openPlaybackRateSheet}>
+                      <CoverView style={{ fontSize: '11px', color: 'rgba(255,255,255,0.95)', fontWeight: '500' }}>
+                        {playbackRate === 1 ? '倍速' : `${playbackRate}x`}
+                      </CoverView>
+                    </CoverView>
+                  </CoverView>
+
+                  <CoverView
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      width: '100%',
+                    }}
+                  >
+                    <CoverView
+                      style={{
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '16px',
+                        backgroundColor: 'rgba(0,0,0,0.35)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginRight: '6px',
+                      }}
+                      onClick={togglePlay}
+                    >
+                      {playing ? (
+                        <CoverPauseBars />
+                      ) : (
+                        <CoverImage
+                          src={INDEX_PAGE_IMAGES.playIcon}
+                          style={{ width: '14px', height: '14px', marginLeft: '2px' }}
+                        />
+                      )}
+                    </CoverView>
+
+                    <CoverView
+                      style={{
+                        width: '38px',
+                        marginRight: '6px',
+                        textAlign: 'right',
+                        fontSize: '11px',
+                        color: 'rgba(255,255,255,0.95)',
+                        fontWeight: '500',
+                      }}
+                    >
+                      {formatTime(sliderDragging ? seekPreview : currentTime)}
+                    </CoverView>
+
+                    <CoverView
+                      id={FS_PROGRESS_TRACK_ID}
+                      style={{
+                        flex: 1,
+                        height: '16px',
+                        marginRight: '6px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        position: 'relative',
+                      }}
+                      onTouchStart={handleFsTrackTouchStart}
+                      onTouchMove={handleFsTrackTouchMove}
+                      onTouchEnd={handleFsTrackTouchEnd}
+                      onTouchCancel={handleFsTrackTouchCancel}
+                    >
+                      <CoverView
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          right: 0,
+                          top: '7px',
+                          height: '3px',
+                          borderRadius: '2px',
+                          backgroundColor: 'rgba(255,255,255,0.22)',
+                        }}
+                      />
+                      <CoverView
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          top: '7px',
+                          height: '3px',
+                          width: fsPlayedPct,
+                          borderRadius: '2px',
+                          backgroundColor: ORANGE,
+                        }}
+                      />
+                      <CoverView
+                        style={{
+                          position: 'absolute',
+                          left: fsPlayedPct,
+                          marginLeft: '-7px',
+                          top: '4px',
+                          width: '14px',
+                          height: '14px',
+                          borderRadius: '7px',
+                          backgroundColor: '#ffffff',
+                        }}
+                      />
+                    </CoverView>
+
+                    <CoverView
+                      style={{
+                        width: '38px',
+                        marginRight: '6px',
+                        fontSize: '11px',
+                        color: 'rgba(255,255,255,0.75)',
+                        fontWeight: '500',
+                      }}
+                    >
+                      {formatTime(duration)}
+                    </CoverView>
+
+                    <CoverView
+                      style={{
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '16px',
+                        backgroundColor: 'rgba(0,0,0,0.3)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                      onClick={exitNativeFullscreen}
+                    >
+                      <CoverShrinkIcon />
+                    </CoverView>
+                  </CoverView>
+                </CoverView>
+              ) : null}
+            </Video>
+
+            {showPortraitCenterPlay ? (
               <View
-                className='absolute left-0 top-0 z-5 flex h-full w-full items-center justify-center'
+                className='absolute left-0 top-0 z-[6] flex h-full w-full items-center justify-center'
                 onClick={togglePlay}
               >
                 <View className='box-border flex h-10 w-10 items-center justify-center rounded-full bg-black/45'>
@@ -195,80 +587,82 @@ export default function LessonPlayPage() {
               </View>
             ) : null}
 
-            <View
-              className='absolute bottom-0 left-0 right-0 z-10 box-border flex flex-col gap-[4px] px-[10px] pb-[8px] pt-[10px]'
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.35) 40%, rgba(0,0,0,0.72) 100%)',
-              }}
-            >
-              <View className='box-border flex w-full flex-row items-center justify-between'>
-                <View className='box-border flex flex-row items-center gap-[14px]'>
-                  <View onClick={() => skipSeconds(-10)}>
-                    <Text className='text-[11px] font-medium leading-none text-white/95'>后退10秒</Text>
+            {showPortraitBottomBar ? (
+              <View
+                className='absolute bottom-0 left-0 right-0 z-10 box-border flex flex-col gap-[4px] px-[10px] pb-[8px] pt-[10px]'
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.35) 40%, rgba(0,0,0,0.72) 100%)',
+                }}
+              >
+                <View className='box-border flex w-full flex-row items-center justify-between'>
+                  <View className='box-border flex flex-row items-center gap-[14px]'>
+                    <View onClick={() => skipSeconds(-10)}>
+                      <Text className='text-[11px] font-medium leading-none text-white/95'>后退10秒</Text>
+                    </View>
+                    <View onClick={() => skipSeconds(10)}>
+                      <Text className='text-[11px] font-medium leading-none text-white/95'>前进10秒</Text>
+                    </View>
                   </View>
-                  <View onClick={() => skipSeconds(10)}>
-                    <Text className='text-[11px] font-medium leading-none text-white/95'>前进10秒</Text>
+                  <View onClick={openPlaybackRateSheet}>
+                    <Text className='text-[11px] font-medium leading-none text-white/95'>
+                      {playbackRate === 1 ? '倍速' : `${playbackRate}x`}
+                    </Text>
                   </View>
                 </View>
-                <View onClick={openPlaybackRateSheet}>
-                  <Text className='text-[11px] font-medium leading-none text-white/95'>
-                    {playbackRate === 1 ? '倍速' : `${playbackRate}x`}
-                  </Text>
-                </View>
-              </View>
 
-              <View className='box-border flex w-full flex-row items-center gap-[6px]'>
-              <View
-                className='box-border flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/35'
-                onClick={togglePlay}
-              >
-                {playing ? (
-                  <PauseBarsIcon />
-                ) : (
-                  <Image
-                    className='ml-px shrink-0'
-                    src={INDEX_PAGE_IMAGES.playIcon}
-                    mode='aspectFit'
-                    style={{ width: '14px', height: '14px' }}
+                <View className='box-border flex w-full flex-row items-center gap-[6px]'>
+                  <View
+                    className='box-border flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/35'
+                    onClick={togglePlay}
+                  >
+                    {playing ? (
+                      <PauseBarsIcon />
+                    ) : (
+                      <Image
+                        className='ml-px shrink-0'
+                        src={INDEX_PAGE_IMAGES.playIcon}
+                        mode='aspectFit'
+                        style={{ width: '14px', height: '14px' }}
+                      />
+                    )}
+                  </View>
+                  <Text className='w-[38px] shrink-0 text-right text-[11px] font-medium tabular-nums leading-none text-white/95'>
+                    {formatTime(sliderDragging ? seekPreview : currentTime)}
+                  </Text>
+                  <Slider
+                    className='box-border min-w-0 flex-1'
+                    value={sliderValue}
+                    min={0}
+                    max={sliderMax}
+                    step={0.5}
+                    activeColor={ORANGE}
+                    backgroundColor='rgba(255,255,255,0.22)'
+                    blockColor='#fff'
+                    blockSize={14}
+                    onChanging={(e) => {
+                      setSliderDragging(true)
+                      const v = Number(e.detail?.value)
+                      if (Number.isFinite(v)) setSeekPreview(v)
+                    }}
+                    onChange={(e) => {
+                      const v = Number(e.detail?.value)
+                      if (Number.isFinite(v)) handleSeekComplete(v)
+                    }}
                   />
-                )}
+                  <Text className='w-[38px] shrink-0 text-[11px] font-medium tabular-nums leading-none text-white/75'>
+                    {formatTime(duration)}
+                  </Text>
+                  <View
+                    className='box-border flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/30'
+                    onClick={requestNativeFullscreen}
+                  >
+                    <FullscreenCornersIcon />
+                  </View>
+                </View>
               </View>
-              <Text className='w-[38px] shrink-0 text-right text-[11px] font-medium tabular-nums leading-none text-white/95'>
-                {formatTime(sliderDragging ? seekPreview : currentTime)}
-              </Text>
-              <Slider
-                className='box-border min-w-0 flex-1'
-                value={sliderValue}
-                min={0}
-                max={sliderMax}
-                step={0.5}
-                activeColor={ORANGE}
-                backgroundColor='rgba(255,255,255,0.22)'
-                blockColor='#fff'
-                blockSize={14}
-                onChanging={(e) => {
-                  setSliderDragging(true)
-                  const v = Number(e.detail?.value)
-                  if (Number.isFinite(v)) setSeekPreview(v)
-                }}
-                onChange={(e) => {
-                  const v = Number(e.detail?.value)
-                  if (Number.isFinite(v)) handleSeekComplete(v)
-                }}
-              />
-              <Text className='w-[38px] shrink-0 text-[11px] font-medium tabular-nums leading-none text-white/75'>
-                {formatTime(duration)}
-              </Text>
-              <View
-                className='box-border flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/30'
-                onClick={requestFullscreen}
-              >
-                <FullscreenCornersIcon />
-              </View>
-              </View>
-            </View>
-          </>
+            ) : null}
+          </View>
         ) : null}
       </View>
 
