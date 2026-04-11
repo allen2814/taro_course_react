@@ -7,6 +7,12 @@ import { LearningPlanPanel } from '@/components/LearningPlanPanel/LearningPlanPa
 import { SectionTitleBanner } from '@/components/SectionTitleBanner/SectionTitleBanner'
 import { BANNER_SLIDES, SWIPER_H } from '@/constants/courseBanner'
 import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
+import { getApiBaseUrl } from '@/config/apiBase'
+import {
+  fetchCourseCourseList,
+  mapRowToListCourseItem,
+  pickCourseListRows,
+} from '@/services/courseList'
 import { navigateToCourseDetail } from '@/utils/navigateCourseDetail'
 import { navigateToPlanCourseDetail } from '@/utils/navigatePlanCourseDetail'
 
@@ -105,6 +111,16 @@ const CAMP_LIST_SECTIONS: CampListSection[] = [
   { key: 'expert', bannerTitle: '兔U·达人掘金训练营', items: EXPERT_CAMP_LIST },
 ]
 
+/** 接口有数据时拆到两个原有区块；无数据时沿用本地静态列表 */
+function campSectionsToRender(apiItems: ListCourseItem[]): CampListSection[] {
+  if (apiItems.length === 0) return CAMP_LIST_SECTIONS
+  const mid = Math.ceil(apiItems.length / 2)
+  return [
+    { key: 'writing', bannerTitle: CAMP_LIST_SECTIONS[0].bannerTitle, items: apiItems.slice(0, mid) },
+    { key: 'expert', bannerTitle: CAMP_LIST_SECTIONS[1].bannerTitle, items: apiItems.slice(mid) },
+  ]
+}
+
 const MINE_SUB_TABS = ['已购课程', '最近学习'] as const
 
 type MineCourseItem = {
@@ -147,17 +163,64 @@ const MY_RECENT_LIST: MineCourseItem[] = [
 type IndexPageState = {
   activeTab: number
   mineSubTab: 0 | 1
+  /** 「精选课程」Tab 整页：`/v1/course/courseList` 拉取后写入下方两个训练营列表 */
+  featuredCourses: ListCourseItem[]
+  featuredLoading: boolean
+  featuredLoadError?: string
 }
 
 export default class IndexPage extends Component<Record<string, never>, IndexPageState> {
   state: IndexPageState = {
     activeTab: 0,
     mineSubTab: 0,
+    featuredCourses: [],
+    featuredLoading: false,
+  }
+
+  componentDidMount() {
+    if (this.state.activeTab === 0) {
+      void this.loadFeaturedCourseList()
+    }
+  }
+
+  componentDidUpdate(_prevProps: unknown, prevState: IndexPageState) {
+    if (this.state.activeTab === 0 && prevState.activeTab !== 0) {
+      void this.loadFeaturedCourseList()
+    }
+  }
+
+  /** 仅在「精选课程」Tab 拉课程列表，供整页两个训练营区块使用 */
+  loadFeaturedCourseList = async () => {
+    const base = getApiBaseUrl()
+    if (!base) {
+      this.setState({
+        featuredLoading: false,
+        featuredCourses: [],
+        featuredLoadError:
+          '未配置接口地址：请在 .env.development 中设置 TARO_APP_API_BASE（无尾斜杠），保存后重新编译。',
+      })
+      return
+    }
+    this.setState({ featuredLoading: true, featuredLoadError: undefined })
+    try {
+      const res = await fetchCourseCourseList()
+      if (res.statusCode && res.statusCode !== 200) {
+        throw new Error(`请求失败 ${res.statusCode}`)
+      }
+      const rows = pickCourseListRows(res.data).map(mapRowToListCourseItem)
+      this.setState({ featuredCourses: rows, featuredLoading: false })
+    } catch (e) {
+      this.setState({
+        featuredLoading: false,
+        featuredLoadError: e instanceof Error ? e.message : '网络异常',
+      })
+    }
   }
 
   render() {
-    const { activeTab, mineSubTab } = this.state
+    const { activeTab, mineSubTab, featuredCourses, featuredLoading, featuredLoadError } = this.state
     const mineCourseList = mineSubTab === 0 ? MY_PURCHASED_LIST : MY_RECENT_LIST
+    const campSections = campSectionsToRender(featuredCourses)
 
     const tabItemBox =
       'box-border inline-flex h-[25px] shrink-0 flex-row items-center justify-center rounded-[20px] px-[10px] py-[5px]'
@@ -198,6 +261,13 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
 
           {activeTab === 0 ? (
             <>
+              {featuredLoading ? (
+                <Text className='mt-[12px] text-[13px] leading-snug text-[#a6a7af]'>课程列表加载中…</Text>
+              ) : null}
+              {featuredLoadError ? (
+                <Text className='mt-[12px] text-[13px] leading-snug text-[#ff5730]'>{featuredLoadError}</Text>
+              ) : null}
+
               <View className='mt-[16px] box-border aspect-[49/20] w-full overflow-hidden rounded-[6px]'>
                 <Swiper
                   height={SWIPER_H}
@@ -240,7 +310,7 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
                 </ScrollView>
               </View>
 
-              {CAMP_LIST_SECTIONS.map((section) => (
+              {campSections.map((section) => (
                 <View key={section.key} className='mt-[20px] box-border w-full'>
                   <SectionTitleBanner>{section.bannerTitle}</SectionTitleBanner>
                   <View className='box-border flex w-full flex-col gap-[12px]'>
