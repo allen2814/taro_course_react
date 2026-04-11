@@ -6,6 +6,10 @@ export default defineAppConfig({
       root: 'packageCourse',
       pages: ['pages/detail/index', 'pages/planCourseDetail/index', 'pages/lessonPlay/index'],
     },
+    {
+      root: 'packageWechatLogin',
+      pages: ['pages/wechatLogin/index', 'pages/agreementWebview/index'],
+    },
   ],
   window: {
     backgroundTextStyle: 'light',

@@ -1,12 +1,11 @@
 import { Image, ScrollView, Text, View } from '@tarojs/components'
 import { Swiper, SwiperItem } from '@nutui/nutui-react-taro'
-import Taro from '@tarojs/taro'
 import { useState } from 'react'
 
 import { OfficialLessonList } from '@/components/OfficialLessonList/OfficialLessonList'
-import { PaymentSelectModal, type PayMethod } from '@/components/PaymentSelectModal/PaymentSelectModal'
 import { BANNER_SLIDES, SWIPER_H } from '@/constants/courseBanner'
 import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
+import { navigateToWechatLogin } from '@/utils/navigateWechatLogin'
 
 const INDEX_BG_SRC = INDEX_PAGE_IMAGES.bg
 
@@ -14,15 +13,6 @@ const DETAIL_TABS = ['简介', '目录'] as const
 
 export default function CourseDetailPage() {
   const [activeTab, setActiveTab] = useState<0 | 1>(1)
-  const [payModalOpen, setPayModalOpen] = useState(false)
-
-  const handleConfirmPay = (method: PayMethod) => {
-    setPayModalOpen(false)
-    Taro.showToast({
-      title: method === 'alipay' ? '已选择支付宝' : '已选择微信',
-      icon: 'none',
-    })
-  }
 
   return (
     <View className='relative box-border flex h-screen w-full flex-col overflow-hidden bg-white'>
@@ -121,18 +111,11 @@ export default function CourseDetailPage() {
       <View className='fixed bottom-0 left-0 z-20 box-border flex h-[94px] w-full flex-col items-center justify-center bg-white shadow-[0_-2px_8px_0_rgba(181,181,181,0.3)]'>
         <View
           className='box-border flex h-[41px] w-[334px] items-center justify-center rounded-[20.5px] bg-[#FF5730]'
-          onClick={() => setPayModalOpen(true)}
+          onClick={() => navigateToWechatLogin()}
         >
           <Text className='text-[17px] font-bold leading-none text-white'>去购买</Text>
         </View>
       </View>
-
-      <PaymentSelectModal
-        visible={payModalOpen}
-        onClose={() => setPayModalOpen(false)}
-        onConfirm={handleConfirmPay}
-        priceAmount='199'
-      />
     </View>
   )
 }

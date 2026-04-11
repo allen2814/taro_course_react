@@ -7,6 +7,8 @@ export const INDEX_PAGE_IMAGES = {
   writingCover: '/assets/index/image.png',
   /** 正式课列表「录播」前小图标，见 `src/assets/index/playIcon@2x.png` */
   playIcon: '/assets/index/playIcon@2x.png',
+  /** 微信登录页顶图，见 `src/assets/index/login/image.png` */
+  loginBanner: '/assets/index/login/image.png',
   /** 学习计划（`src/assets/index/plan/`） */
   today: '/assets/index/plan/today@2x.png',
   planDown: '/assets/index/plan/down@2x.png',

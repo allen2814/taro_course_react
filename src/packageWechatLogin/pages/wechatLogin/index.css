@@ -1,0 +1,17 @@
+/* 登录页布局与协议换行；主按钮与详情页「去购买」一致，使用 Tailwind，不再覆盖原生 button */
+.wechat-login-page {
+  background: #fff;
+}
+
+.login-scroll {
+  box-sizing: border-box;
+}
+
+.login-form--page {
+  margin-top: 68px;
+}
+
+.login-agreement-row .login-agreement-label,
+.login-agreement-row .login-agreement-link {
+  white-space: normal;
+}
