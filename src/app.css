@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+/* Tailwind v4：扫描源码类名 */
+@source "./**/*.{js,ts,jsx,tsx}";
+
+/**
+ * 全局字体：小程序根节点为 `page`（无 HTML body）；H5 为 `body`。
+ * 若需保证「思源黑体」真机生效，需自行接入字重文件并用 @font-face / wx.loadFontFace。
+ */
+page,
+body {
+  font-family: "Source Han Sans CN", "Source Han Sans SC", "Noto Sans SC", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+}

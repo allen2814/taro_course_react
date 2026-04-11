@@ -1,0 +1,364 @@
+import { Image, Text, View } from '@tarojs/components'
+import type { ITouchEvent } from '@tarojs/components'
+import type { FC } from 'react'
+import { useMemo, useRef, useState } from 'react'
+
+import { CommonCover } from '@/components/CommonCover/CommonCover'
+import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
+import { navigateToLessonPlay } from '@/utils/navigateLessonPlay'
+import { navigateToPlanCourseDetail } from '@/utils/navigatePlanCourseDetail'
+
+const TODAY_ICON_SRC = INDEX_PAGE_IMAGES.today
+const PLAN_DOWN_ICON_SRC = INDEX_PAGE_IMAGES.planDown
+const PLAN_TODAY_COURSE_ICON_SRC = INDEX_PAGE_IMAGES.planTodayCourse
+const PLAN_WEEK_ICON_SRC = INDEX_PAGE_IMAGES.planWeek
+const PLAN_CLOCK_ICON_SRC = INDEX_PAGE_IMAGES.planClock
+
+const WEEKDAY_HEADERS = ['日', '一', '二', '三', '四', '五', '六'] as const
+const WEEKDAY_FULL = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const
+
+/** 日历格：含跨月的上下旬 */
+type CalCell = { y: number; m: number; d: number }
+
+function getWeeksInMonth(year: number, month1to12: number): CalCell[][] {
+  const m0 = month1to12 - 1
+  const firstDow = new Date(year, m0, 1).getDay()
+  const dim = new Date(year, m0 + 1, 0).getDate()
+  const cells: CalCell[] = []
+  for (let i = 0; i < firstDow; i++) {
+    const dt = new Date(year, m0, 1 - firstDow + i)
+    cells.push({ y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() })
+  }
+  for (let d = 1; d <= dim; d++) cells.push({ y: year, m: month1to12, d })
+  while (cells.length % 7 !== 0) {
+    const last = cells[cells.length - 1]
+    const dt = new Date(last.y, last.m - 1, last.d + 1)
+    cells.push({ y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() })
+  }
+  const rows: CalCell[][] = []
+  for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7))
+  return rows
+}
+
+/** 包含指定「视图月」中某一天的那一周（用于收起态一行） */
+function weekContainingDay(year: number, month1to12: number, dayInMonth: number): CalCell[] {
+  const last = new Date(year, month1to12, 0).getDate()
+  const d0 = Math.min(Math.max(1, dayInMonth), last)
+  const ref = new Date(year, month1to12 - 1, d0)
+  const start = new Date(ref)
+  start.setDate(ref.getDate() - ref.getDay())
+  const row: CalCell[] = []
+  for (let i = 0; i < 7; i++) {
+    const c = new Date(start)
+    c.setDate(start.getDate() + i)
+    row.push({ y: c.getFullYear(), m: c.getMonth() + 1, d: c.getDate() })
+  }
+  return row
+}
+
+type TodayLesson = {
+  id: string
+  /** 与 `OFFICIAL_LESSONS` 对应，进入同一播放页 */
+  playLessonId: string
+  /** 课程所在自然日（与日历选中态比对） */
+  dateY: number
+  dateM: number
+  dateD: number
+  time: string
+  status: string
+  title: string
+  subtitle: string
+}
+
+/** 示例：与「今天」同一天有课；其余日期展示「今日暂无课程安排」。接入接口后替换为接口数据。 */
+const TODAY_LESSONS: TodayLesson[] = [
+  {
+    id: 't1',
+    playLessonId: 'l1',
+    dateY: 2026,
+    dateM: 4,
+    dateD: 11,
+    time: '19:20',
+    status: '待开课',
+    title: '一节课带你掌握小说阅读写作…',
+    subtitle: '一节课带你搞懂小说创作者模式',
+  },
+  {
+    id: 't2',
+    playLessonId: 'l3',
+    dateY: 2026,
+    dateM: 4,
+    dateD: 11,
+    time: '20:00',
+    status: '待开课',
+    title: '情节推进与节奏把控',
+    subtitle: '一节课带你搞懂小说创作者模式',
+  },
+]
+
+type WeekPlanItem = {
+  id: string
+  title: string
+  startTime: string
+  intro: string
+}
+
+const WEEK_PLAN_ITEMS: WeekPlanItem[] = [
+  {
+    id: 'p1',
+    title: '课程名课程名课程名课程名',
+    startTime: '开课时间开课时间',
+    intro: '已完成6节 · 共12节',
+  },
+  {
+    id: 'p2',
+    title: '课程名课程名课程名课程名',
+    startTime: '开课时间开课时间',
+    intro: '已完成6节 · 共12节',
+  },
+]
+
+type LearningPlanPanelProps = {
+  coverSrc: string
+}
+
+function todayParts() {
+  const n = new Date()
+  return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }
+}
+
+/** 在视图月内钳制日（避免 3/31 → 2 月无效） */
+function clampDayInMonth(y: number, m: number, day: number) {
+  const dim = new Date(y, m, 0).getDate()
+  return Math.min(Math.max(1, day), dim)
+}
+
+function shiftCalendarMonth(y: number, m: number, delta: -1 | 1) {
+  const d = new Date(y, m - 1 + delta, 1)
+  return { y: d.getFullYear(), m: d.getMonth() + 1 }
+}
+
+const SWIPE_MONTH_THRESHOLD_PX = 48
+
+export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
+  const [year, setYear] = useState(() => todayParts().y)
+  const [month, setMonth] = useState(() => todayParts().m)
+  const [selectedDay, setSelectedDay] = useState(() => todayParts().d)
+  const [calendarExpanded, setCalendarExpanded] = useState(true)
+  const calendarTouchStartRef = useRef<{ x: number; y: number } | null>(null)
+  /** 识别为滑月后忽略紧随的 tap，避免误改选中日期 */
+  const swallowNextCalendarTapRef = useRef(false)
+
+  const calendarRows = useMemo(() => {
+    if (!calendarExpanded) return [weekContainingDay(year, month, selectedDay)]
+    return getWeeksInMonth(year, month)
+  }, [calendarExpanded, year, month, selectedDay])
+
+  const weekdayFull = useMemo(() => {
+    const d = new Date(year, month - 1, selectedDay)
+    return WEEKDAY_FULL[d.getDay()]
+  }, [year, month, selectedDay])
+
+  const headerDateStr = `${String(month).padStart(2, '0')}.${year}`
+
+  const handleBackToday = () => {
+    const now = new Date()
+    setYear(now.getFullYear())
+    setMonth(now.getMonth() + 1)
+    setSelectedDay(now.getDate())
+  }
+
+  /** 向左滑 → 上一月；向右滑 → 下一月（以水平位移为主，避免与纵向滚动抢手势） */
+  const handleCalendarTouchStart = (e: ITouchEvent) => {
+    swallowNextCalendarTapRef.current = false
+    const t = e.touches?.[0]
+    if (!t) return
+    calendarTouchStartRef.current = { x: t.clientX, y: t.clientY }
+  }
+
+  const handleCalendarTouchEnd = (e: ITouchEvent) => {
+    const start = calendarTouchStartRef.current
+    calendarTouchStartRef.current = null
+    const t = e.changedTouches?.[0]
+    if (!start || !t) return
+    const dx = t.clientX - start.x
+    const dy = t.clientY - start.y
+    if (Math.abs(dx) < SWIPE_MONTH_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) return
+    swallowNextCalendarTapRef.current = true
+    if (dx < 0) {
+      const { y: ny, m: nm } = shiftCalendarMonth(year, month, -1)
+      setYear(ny)
+      setMonth(nm)
+      setSelectedDay((d) => clampDayInMonth(ny, nm, d))
+    } else {
+      const { y: ny, m: nm } = shiftCalendarMonth(year, month, 1)
+      setYear(ny)
+      setMonth(nm)
+      setSelectedDay((d) => clampDayInMonth(ny, nm, d))
+    }
+  }
+
+  const lessonsForSelectedDay = useMemo(
+    () =>
+      TODAY_LESSONS.filter(
+        (l) => l.dateY === year && l.dateM === month && l.dateD === selectedDay,
+      ),
+    [year, month, selectedDay],
+  )
+
+  return (
+    <View className='mt-[16px] box-border w-full pb-[8px]'>
+      <View className='box-border flex w-full flex-row items-end gap-[10px]'>
+        <Text className='shrink-0 text-[40px] font-bold leading-none text-[#2c2c3c]'>{selectedDay}</Text>
+        <View className='box-border flex min-w-0 flex-1 flex-col items-start'>
+          <Text className='text-[15px] font-medium leading-none text-[#2c2c3c]'>{weekdayFull}</Text>
+          <View className='mt-[4px] box-border flex min-w-0 flex-row flex-wrap items-center gap-[12px]'>
+            <Text className='text-[15px] font-normal leading-none text-[#2c2c3c]'>{headerDateStr}</Text>
+            <View
+              className='box-border flex shrink-0 flex-row items-center gap-[6px]'
+              onClick={handleBackToday}
+            >
+              <Image
+                className='shrink-0'
+                src={TODAY_ICON_SRC}
+                mode='widthFix'
+                style={{ width: '18px', height: '18px' }}
+              />
+              <Text className='text-[15px] font-normal leading-none text-[#2c2c3c]'>回今日</Text>
+            </View>
+          </View>
+        </View>
+      </View>
+
+      <View className='mt-[16px] box-border flex w-full flex-row items-center gap-[4px]'>
+        <Text className='text-[15px] font-medium leading-none text-[#2c2c3c]'>
+          {year}年{String(month).padStart(2, '0')}月
+        </Text>
+        <View
+          className='box-border flex shrink-0 flex-row items-center p-[2px]'
+          onClick={() => setCalendarExpanded((v) => !v)}
+        >
+          <Image
+            className={`shrink-0 ${calendarExpanded ? '' : 'rotate-180'}`}
+            src={PLAN_DOWN_ICON_SRC}
+            mode='aspectFit'
+            style={{ width: '16px', height: '16px' }}
+          />
+        </View>
+      </View>
+
+      <View
+        className='mt-[12px] box-border w-full'
+        onTouchStart={handleCalendarTouchStart}
+        onTouchEnd={handleCalendarTouchEnd}
+        onTouchCancel={() => {
+          calendarTouchStartRef.current = null
+        }}
+      >
+        <View className='box-border flex w-full flex-row'>
+          {WEEKDAY_HEADERS.map((d) => (
+            <View key={d} className='box-border flex min-w-0 flex-1 flex-col items-center py-[6px]'>
+              <Text className='text-[15px] font-semibold leading-none text-[#2c2c3c]'>{d}</Text>
+            </View>
+          ))}
+        </View>
+        {calendarRows.map((row, ri) => (
+          <View key={`r-${ri}`} className='box-border flex w-full flex-row'>
+            {row.map((cell, ci) => {
+              const inViewMonth = cell.y === year && cell.m === month
+              const isSel = cell.y === year && cell.m === month && cell.d === selectedDay
+              const numCls = !inViewMonth
+                ? 'text-[14px] font-normal leading-none text-[#a6a7af]'
+                : isSel
+                  ? 'text-[14px] font-medium leading-none text-[#ff5730]'
+                  : 'text-[14px] font-normal leading-none text-[#2c2c3c]'
+              return (
+                <View
+                  key={`c-${ri}-${ci}`}
+                  className='box-border flex min-w-0 flex-1 flex-col items-center py-[8px]'
+                  onClick={() => {
+                    if (swallowNextCalendarTapRef.current) {
+                      swallowNextCalendarTapRef.current = false
+                      return
+                    }
+                    setYear(cell.y)
+                    setMonth(cell.m)
+                    setSelectedDay(cell.d)
+                  }}
+                >
+                  <Text className={numCls}>{cell.d}</Text>
+                </View>
+              )
+            })}
+          </View>
+        ))}
+      </View>
+
+      <View className='mt-[24px] box-border w-full'>
+        <Image
+          className='block shrink-0'
+          src={PLAN_TODAY_COURSE_ICON_SRC}
+          mode='aspectFit'
+          style={{ width: '60px', height: '23px' }}
+        />
+        <View className='mt-[16px] box-border flex w-full flex-col gap-[20px]'>
+          {lessonsForSelectedDay.length === 0 ? (
+            <View className='box-border flex w-full flex-row items-center gap-[8px]'>
+              <Image
+                className='shrink-0'
+                src={PLAN_CLOCK_ICON_SRC}
+                mode='aspectFit'
+                style={{ width: '16px', height: '16px' }}
+              />
+              <Text className='text-[13px] font-normal leading-normal text-[#2c2c3c]'>今日暂无课程安排</Text>
+            </View>
+          ) : (
+            lessonsForSelectedDay.map((lesson) => (
+              <View
+                key={lesson.id}
+                className='box-border flex w-full min-w-0 flex-row items-stretch'
+                onClick={() => navigateToLessonPlay(lesson.playLessonId)}
+              >
+                <View className='box-border flex w-[52px] shrink-0 flex-col items-center'>
+                  <Text className='text-[15px] font-bold leading-none text-[#2c2c3c]'>{lesson.time}</Text>
+                  <Text className='mt-[4px] text-[11px] font-normal leading-none text-[#a6a7af]'>{lesson.status}</Text>
+                </View>
+                <View className='mx-[12px] w-px shrink-0 self-stretch bg-[#E4E8EB]' />
+                <View className='box-border flex min-w-0 flex-1 flex-col justify-center'>
+                  <Text className='text-[14px] font-normal leading-snug text-[#2c2c3c]' numberOfLines={2}>
+                    {lesson.title}
+                  </Text>
+                  <Text className='mt-[4px] text-[12px] font-normal leading-normal text-[#a6a7af]' numberOfLines={1}>
+                    {lesson.subtitle}
+                  </Text>
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+      </View>
+
+      <View className='mt-[28px] box-border w-full'>
+        <Image
+          className='block shrink-0'
+          src={PLAN_WEEK_ICON_SRC}
+          mode='aspectFit'
+          style={{ width: '60px', height: '23px' }}
+        />
+        <View className='mt-[16px] box-border flex w-full flex-col gap-[12px]'>
+          {WEEK_PLAN_ITEMS.map((item) => (
+            <View key={item.id} className='box-border w-full'>
+              <CommonCover
+                coverSrc={coverSrc}
+                title={item.title}
+                startTime={item.startTime}
+                intro={item.intro}
+                onClick={() => navigateToPlanCourseDetail(item.id)}
+              />
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  )
+}

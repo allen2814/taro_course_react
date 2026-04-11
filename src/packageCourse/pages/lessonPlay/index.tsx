@@ -1,0 +1,330 @@
+import { Image, ScrollView, Slider, Text, Video, View } from '@tarojs/components'
+import Taro, { getCurrentInstance, nextTick } from '@tarojs/taro'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
+import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
+import {
+  getOfficialLessonById,
+  LESSON_DEMO_VIDEO_SRC,
+  OFFICIAL_LESSON_TOTAL,
+  OFFICIAL_LESSONS,
+} from '@/constants/officialLessons'
+
+const ORANGE = '#ff5730'
+const COURSE_TITLE = '课程名课程名课程名'
+
+const VIDEO_ID = 'lessonPlayMainVideo'
+
+/** 微信 `VideoContext.playbackRate` 常用档位（以基础库为准，0.75 等可能无效） */
+const PLAYBACK_RATE_OPTIONS = [0.5, 0.8, 1.0, 1.25, 1.5, 2.0] as const
+
+function formatTime(sec: number) {
+  if (!Number.isFinite(sec) || sec < 0) return '00:00'
+  const s = Math.floor(sec)
+  const m = Math.floor(s / 60)
+  const r = s % 60
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`
+}
+
+/** 播放中：暂停（双竖条），避免用「暂停」二字撑满小圆钮 */
+function PauseBarsIcon() {
+  return (
+    <View className='flex flex-row items-center justify-center gap-[3px]'>
+      <View className='h-[10px] w-[2px] rounded-[1px] bg-white' />
+      <View className='h-[10px] w-[2px] rounded-[1px] bg-white' />
+    </View>
+  )
+}
+
+/** 全屏：四角框线图标 */
+function FullscreenCornersIcon() {
+  return (
+    <View className='relative box-border h-[14px] w-[14px]'>
+      <View className='absolute left-0 top-0 box-border h-[5px] w-[5px] border-l-2 border-t-2 border-solid border-white' />
+      <View className='absolute right-0 top-0 box-border h-[5px] w-[5px] border-r-2 border-t-2 border-solid border-white' />
+      <View className='absolute bottom-0 left-0 box-border h-[5px] w-[5px] border-b-2 border-l-2 border-solid border-white' />
+      <View className='absolute bottom-0 right-0 box-border h-[5px] w-[5px] border-b-2 border-r-2 border-solid border-white' />
+    </View>
+  )
+}
+
+export default function LessonPlayPage() {
+  const [activeLessonId, setActiveLessonId] = useState(() => OFFICIAL_LESSONS[0]?.id ?? 'l1')
+  const [duration, setDuration] = useState(0)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [sliderDragging, setSliderDragging] = useState(false)
+  const [seekPreview, setSeekPreview] = useState(0)
+  const [playbackRate, setPlaybackRate] = useState(1)
+
+  const videoCtxRef = useRef<Taro.VideoContext | null>(null)
+
+  const bindVideoContext = useCallback(() => {
+    nextTick(() => {
+      const ctx = Taro.createVideoContext(VIDEO_ID)
+      videoCtxRef.current = ctx
+      try {
+        ctx.playbackRate(1)
+      } catch {
+        /* 忽略 */
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    const raw = getCurrentInstance()?.router?.params?.id
+    if (!raw) return
+    const id = decodeURIComponent(raw)
+    if (getOfficialLessonById(id)) setActiveLessonId(id)
+  }, [])
+
+  useEffect(() => {
+    setCurrentTime(0)
+    setDuration(0)
+    setPlaying(false)
+    setSliderDragging(false)
+    setSeekPreview(0)
+    setPlaybackRate(1)
+    bindVideoContext()
+  }, [activeLessonId, bindVideoContext])
+
+  const currentLesson = useMemo(
+    () => getOfficialLessonById(activeLessonId) ?? OFFICIAL_LESSONS[0],
+    [activeLessonId],
+  )
+
+  const sliderMax = duration > 0 ? duration : 1
+  const sliderValue = sliderDragging ? seekPreview : currentTime
+
+  const togglePlay = () => {
+    const ctx = videoCtxRef.current
+    if (!ctx) return
+    if (playing) ctx.pause()
+    else ctx.play()
+  }
+
+  const handleSeekComplete = (sec: number) => {
+    const ctx = videoCtxRef.current
+    if (!ctx) return
+    const t = Math.max(0, Math.min(sec, duration || sec))
+    ctx.seek(t)
+    setCurrentTime(t)
+    setSeekPreview(t)
+    setSliderDragging(false)
+  }
+
+  const requestFullscreen = () => {
+    videoCtxRef.current?.requestFullScreen({ direction: 0 })
+  }
+
+  const skipSeconds = (delta: number) => {
+    const ctx = videoCtxRef.current
+    if (!ctx) return
+    const base = sliderDragging ? seekPreview : currentTime
+    const max = duration > 0 ? duration : base + Math.abs(delta)
+    const next = Math.max(0, Math.min(base + delta, max))
+    ctx.seek(next)
+    setCurrentTime(next)
+    setSeekPreview(next)
+    setSliderDragging(false)
+  }
+
+  const openPlaybackRateSheet = () => {
+    Taro.showActionSheet({
+      itemList: PLAYBACK_RATE_OPTIONS.map((r) => (r === 1 ? '1.0 倍（正常）' : `${r} 倍`)),
+      success: (res) => {
+        const rate = PLAYBACK_RATE_OPTIONS[res.tapIndex]
+        if (rate == null) return
+        try {
+          videoCtxRef.current?.playbackRate(rate)
+          setPlaybackRate(rate)
+        } catch {
+          Taro.showToast({ title: '当前环境不支持该倍速', icon: 'none' })
+        }
+      },
+    })
+  }
+
+  return (
+    <View className='box-border flex h-screen w-full flex-col overflow-hidden bg-white'>
+      <View
+        className='relative box-border w-full shrink-0 overflow-hidden bg-[#1a1a1a]'
+        style={{ height: '35vh' }}
+      >
+        {currentLesson ? (
+          <>
+            <Video
+              id={VIDEO_ID}
+              key={activeLessonId}
+              className='block h-full w-full'
+              src={LESSON_DEMO_VIDEO_SRC}
+              controls={false}
+              showCenterPlayBtn={false}
+              showProgress={false}
+              showFullscreenBtn={false}
+              showPlayBtn={false}
+              objectFit='contain'
+              enableProgressGesture={false}
+              onLoadedMetaData={(e) => {
+                const d = e.detail?.duration
+                if (typeof d === 'number' && d > 0) setDuration(d)
+              }}
+              onTimeUpdate={(e) => {
+                if (sliderDragging) return
+                const t = e.detail?.currentTime
+                if (typeof t === 'number') setCurrentTime(t)
+              }}
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              onEnded={() => setPlaying(false)}
+            />
+
+            {!playing ? (
+              <View
+                className='absolute left-0 top-0 z-5 flex h-full w-full items-center justify-center'
+                onClick={togglePlay}
+              >
+                <View className='box-border flex h-10 w-10 items-center justify-center rounded-full bg-black/45'>
+                  <Image
+                    className='ml-px shrink-0'
+                    src={INDEX_PAGE_IMAGES.playIcon}
+                    mode='aspectFit'
+                    style={{ width: '18px', height: '18px' }}
+                  />
+                </View>
+              </View>
+            ) : null}
+
+            <View
+              className='absolute bottom-0 left-0 right-0 z-10 box-border flex flex-col gap-[4px] px-[10px] pb-[8px] pt-[10px]'
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.35) 40%, rgba(0,0,0,0.72) 100%)',
+              }}
+            >
+              <View className='box-border flex w-full flex-row items-center justify-between'>
+                <View className='box-border flex flex-row items-center gap-[14px]'>
+                  <View onClick={() => skipSeconds(-10)}>
+                    <Text className='text-[11px] font-medium leading-none text-white/95'>后退10秒</Text>
+                  </View>
+                  <View onClick={() => skipSeconds(10)}>
+                    <Text className='text-[11px] font-medium leading-none text-white/95'>前进10秒</Text>
+                  </View>
+                </View>
+                <View onClick={openPlaybackRateSheet}>
+                  <Text className='text-[11px] font-medium leading-none text-white/95'>
+                    {playbackRate === 1 ? '倍速' : `${playbackRate}x`}
+                  </Text>
+                </View>
+              </View>
+
+              <View className='box-border flex w-full flex-row items-center gap-[6px]'>
+              <View
+                className='box-border flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/35'
+                onClick={togglePlay}
+              >
+                {playing ? (
+                  <PauseBarsIcon />
+                ) : (
+                  <Image
+                    className='ml-px shrink-0'
+                    src={INDEX_PAGE_IMAGES.playIcon}
+                    mode='aspectFit'
+                    style={{ width: '14px', height: '14px' }}
+                  />
+                )}
+              </View>
+              <Text className='w-[38px] shrink-0 text-right text-[11px] font-medium tabular-nums leading-none text-white/95'>
+                {formatTime(sliderDragging ? seekPreview : currentTime)}
+              </Text>
+              <Slider
+                className='box-border min-w-0 flex-1'
+                value={sliderValue}
+                min={0}
+                max={sliderMax}
+                step={0.5}
+                activeColor={ORANGE}
+                backgroundColor='rgba(255,255,255,0.22)'
+                blockColor='#fff'
+                blockSize={14}
+                onChanging={(e) => {
+                  setSliderDragging(true)
+                  const v = Number(e.detail?.value)
+                  if (Number.isFinite(v)) setSeekPreview(v)
+                }}
+                onChange={(e) => {
+                  const v = Number(e.detail?.value)
+                  if (Number.isFinite(v)) handleSeekComplete(v)
+                }}
+              />
+              <Text className='w-[38px] shrink-0 text-[11px] font-medium tabular-nums leading-none text-white/75'>
+                {formatTime(duration)}
+              </Text>
+              <View
+                className='box-border flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/30'
+                onClick={requestFullscreen}
+              >
+                <FullscreenCornersIcon />
+              </View>
+              </View>
+            </View>
+          </>
+        ) : null}
+      </View>
+
+      <ScrollView
+        scrollY
+        enhanced
+        showScrollbar={false}
+        className='box-border min-h-0 w-full flex-1'
+        style={{ flex: 1, height: 0 }}
+      >
+        <View className='box-border w-full px-[16px] pb-[24px]'>
+          <View className='box-border flex w-full flex-col items-center pt-[12px]'>
+            <Text className='text-[17px] font-bold leading-none text-[#2c2c3c]'>目录</Text>
+            <View
+              className='mt-[6px] h-[3px] w-[24px] shrink-0 rounded-[6px]'
+              style={{ backgroundColor: ORANGE }}
+            />
+          </View>
+          <View className='mt-[10px] box-border h-px w-full bg-[#E4E8EB]' />
+
+          <View className='mt-[16px] box-border flex w-full flex-row items-start justify-between gap-[12px]'>
+            <Text className='min-w-0 flex-1 text-[18px] font-bold leading-snug text-[#2c2c3c]'>
+              {COURSE_TITLE}
+            </Text>
+            <Text className='shrink-0 text-[15px] font-normal leading-none text-[#a6a7af]'>
+              共{OFFICIAL_LESSON_TOTAL}节
+            </Text>
+          </View>
+
+          <Text className='mt-[12px] block text-[15px] font-bold leading-none text-[#2c2c3c]'>目录</Text>
+
+          <View className='mt-[16px] box-border flex w-full flex-col gap-[12px]'>
+            {OFFICIAL_LESSONS.map((row) => {
+              const active = row.id === activeLessonId
+              return (
+                <View
+                  key={row.id}
+                  className={`box-border w-full rounded-[8px] border border-solid p-[16px] ${
+                    active ? 'border-[#ff5730]' : 'border-[#E4E8EB]'
+                  }`}
+                  onClick={() => setActiveLessonId(row.id)}
+                >
+                  <Text
+                    className={`block text-[15px] font-normal leading-snug ${
+                      active ? 'text-[#ff5730]' : 'text-[#2c2c3c]'
+                    }`}
+                    numberOfLines={2}
+                  >
+                    {row.catalogLine}
+                  </Text>
+                </View>
+              )
+            })}
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  )
+}
