@@ -1,6 +1,7 @@
 import Taro from '@tarojs/taro'
 
 import { getAuthRequestHeaders } from '@/utils/authToken'
+import { formatClassStartTimeForDisplay } from '@/utils/formatClassStartTime'
 
 const COURSE_LIST_PATH = '/v1/course/courseList'
 
@@ -95,6 +96,8 @@ export function pickCourseListRows(resData: unknown): Record<string, unknown>[] 
     if (Array.isArray(o.list)) return o.list as Record<string, unknown>[]
     if (Array.isArray(o.records)) return o.records as Record<string, unknown>[]
     if (Array.isArray(o.rows)) return o.rows as Record<string, unknown>[]
+    /* 分页包裹：`{ page, pageSize, total, data: [...] }`（我的课程等） */
+    if (Array.isArray(o.data)) return o.data as Record<string, unknown>[]
   }
   if (Array.isArray(d.list)) return d.list as Record<string, unknown>[]
   if (Array.isArray(d.records)) return d.records as Record<string, unknown>[]
@@ -128,13 +131,14 @@ export function mapRowToListCourseItem(row: Record<string, unknown>): {
     str(row.courseName) ||
     str(row.course_name) ||
     str(row.name)
-  const startTime =
+  const startTimeRaw =
     str(row.class_start_time) ||
     str(row.startTime) ||
     str(row.start_time) ||
     str(row.saleStartTime) ||
     str(row.openTime) ||
     str(row.beginTime)
+  const startTime = startTimeRaw ? formatClassStartTimeForDisplay(startTimeRaw) : ''
   const intro =
     str(row.remark) ||
     str(row.intro) ||

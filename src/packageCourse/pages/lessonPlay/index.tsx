@@ -12,13 +12,24 @@ import Taro, { getCurrentInstance, nextTick } from '@tarojs/taro'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
+import { getApiBaseUrl } from '@/config/apiBase'
 import {
   getOfficialLessonById,
   LESSON_DEMO_VIDEO_SRC,
   OFFICIAL_LESSONS,
   type OfficialLessonRow,
 } from '@/constants/officialLessons'
-import { getCourseDetailSession, getLessonPlaybackDraft } from '@/utils/courseDetailSession'
+import {
+  courseInfoToViewModel,
+  fetchCourseCourseInfo,
+  pickCourseInfoObject,
+} from '@/services/courseInfo'
+import {
+  getCourseDetailSession,
+  getLessonPlaybackDraft,
+  setCourseDetailSession,
+  type CourseDetailLessonDraft,
+} from '@/utils/courseDetailSession'
 import { navigateToWechatLogin } from '@/utils/navigateWechatLogin'
 
 const ORANGE = '#ff5730'
@@ -160,10 +171,53 @@ export default function LessonPlayPage() {
     return raw ? decodeURIComponent(raw) : ''
   }, [])
 
+  /** 拉取 courseInfo 并写入会话后递增，驱动目录与播放地址 useMemo 刷新 */
+  const [courseDetailTick, setCourseDetailTick] = useState(0)
+
   const playbackDraft = useMemo(() => {
     if (!courseIdParam) return null
     return getLessonPlaybackDraft(courseIdParam, activeLessonId)
-  }, [courseIdParam, activeLessonId])
+  }, [courseIdParam, activeLessonId, courseDetailTick])
+
+  useEffect(() => {
+    if (!courseIdParam) return
+    const base = getApiBaseUrl()
+    if (!base) {
+      void Taro.showToast({ title: '未配置接口地址', icon: 'none' })
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await fetchCourseCourseInfo(courseIdParam)
+        if (res.statusCode && res.statusCode !== 200) {
+          throw new Error(`请求失败 ${res.statusCode}`)
+        }
+        const raw = pickCourseInfoObject(res.data)
+        if (!raw || typeof raw !== 'object') throw new Error('暂无课程数据')
+        const vm = courseInfoToViewModel(raw)
+        const lessonDrafts: Record<string, CourseDetailLessonDraft> = {}
+        for (const row of vm.chapters) {
+          if (row.hlsVideoUrl) {
+            lessonDrafts[row.id] = { title: row.title, hlsVideoUrl: row.hlsVideoUrl }
+          }
+        }
+        setCourseDetailSession({
+          courseId: courseIdParam,
+          title: vm.title,
+          isPurchased: vm.isPurchased,
+          catalog: vm.chapters.map((r) => ({ id: r.id, catalogLine: r.catalogLine })),
+          lessonDrafts,
+        })
+        if (!cancelled) setCourseDetailTick((t) => t + 1)
+      } catch {
+        if (!cancelled) void Taro.showToast({ title: '课程目录加载失败', icon: 'none' })
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [courseIdParam])
 
   const videoSrc = useMemo(
     () => playbackDraft?.hlsVideoUrl || LESSON_DEMO_VIDEO_SRC,
@@ -176,7 +230,7 @@ export default function LessonPlayPage() {
       if (s?.catalog?.length) return s.catalog
     }
     return OFFICIAL_LESSONS.map((row) => ({ id: row.id, catalogLine: row.catalogLine }))
-  }, [courseIdParam])
+  }, [courseIdParam, courseDetailTick])
 
   const courseListTitle = useMemo(() => {
     if (courseIdParam) {
@@ -184,14 +238,14 @@ export default function LessonPlayPage() {
       if (s?.title) return s.title
     }
     return '课程'
-  }, [courseIdParam])
+  }, [courseIdParam, courseDetailTick])
 
   /** 无 courseId 时为演示进播放页，不拦截；有 courseId 时以详情内存会话为准，未命中会话视为未购买 */
   const isCoursePurchased = useMemo(() => {
     if (!courseIdParam) return true
     const s = getCourseDetailSession(courseIdParam)
     return s?.isPurchased === true
-  }, [courseIdParam])
+  }, [courseIdParam, courseDetailTick])
 
   useEffect(() => {
     setCurrentTime(0)
@@ -743,7 +797,7 @@ export default function LessonPlayPage() {
 
           <View className='mt-[16px] box-border flex w-full flex-col gap-[12px]'>
             {catalogRows.map((row) => {
-              const active = row.id === activeLessonId
+              const active = String(row.id) === String(activeLessonId)
               return (
                 <View
                   key={row.id}

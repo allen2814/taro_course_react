@@ -16,34 +16,21 @@
   white-space: normal;
 }
 
-/* 与 taro-template-vue-main 登录页一致：压小程序原生 button 默认样式 */
-button.wechat-login-primary-btn {
-  width: 343px !important;
-  height: 40px !important;
-  min-height: 40px !important;
-  max-height: 40px !important;
+/*
+ * 微信登录主按钮：宽高与圆角与「取消登录」一致（Tailwind），此处只压原生 button 默认样式与底色
+ * 勿加 plain：小程序镂空按钮会忽略自定义底色
+ */
+button.wechat-login-wx-main-btn {
   padding: 0 !important;
-  margin: 0 auto !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  line-height: 40px !important;
-  box-sizing: border-box !important;
+  margin: 0 !important;
+  border: none !important;
   background: #ff5730 !important;
   background-color: #ff5730 !important;
-  color: #fff !important;
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  border: none !important;
-  border-radius: 20px !important;
+  line-height: 1 !important;
 }
 
-button.wechat-login-primary-btn::after {
+button.wechat-login-wx-main-btn::after {
   border: none !important;
-}
-
-.wechat-login-btn-hover {
-  opacity: 0.92;
 }
 
 button.agree-popup-ok-btn {

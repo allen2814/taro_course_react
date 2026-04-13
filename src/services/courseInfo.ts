@@ -2,6 +2,7 @@ import Taro from '@tarojs/taro'
 
 import type { OfficialLessonRow } from '@/constants/officialLessons'
 import { getAuthRequestHeaders } from '@/utils/authToken'
+import { formatClassStartTimeForDisplay } from '@/utils/formatClassStartTime'
 
 const COURSE_INFO_PATH = '/v1/course/courseInfo'
 
@@ -50,7 +51,7 @@ export function pickCourseInfoObject(resData: unknown): Record<string, unknown> 
   return o
 }
 
-/** 顶栏轮播：与后端约定顺序 `header_cover` → `cover` → `remark_cover` */
+/** 顶栏轮播：`header_cover` → `cover`（`remark_cover` 仅在「简介」tab 展示，避免与简介配图重复） */
 export function pickCourseDetailBannerUrls(info: Record<string, unknown>): string[] {
   const ordered: string[] = []
   const add = (u: unknown) => {
@@ -59,7 +60,6 @@ export function pickCourseDetailBannerUrls(info: Record<string, unknown>): strin
   }
   add(info.header_cover)
   add(info.cover)
-  add(info.remark_cover)
 
   const fromArray = (arr: unknown) => {
     if (!Array.isArray(arr)) return
@@ -154,8 +154,11 @@ export function courseInfoToViewModel(info: Record<string, unknown>): CourseDeta
   const title = str(info.title) || str(info.course_name) || str(info.name)
   const remark = str(info.remark)
   const description = str(info.description)
-  const remarkCoverUrl = str(info.remark_cover)
-  const classStartTime = str(info.class_start_time)
+  const remarkCoverUrl = str(
+    info.remark_cover ?? info.remarkCover ?? info.remark_cover_url ?? info.remarkCoverUrl,
+  ).trim()
+  const classStartTimeRaw = str(info.class_start_time)
+  const classStartTime = classStartTimeRaw ? formatClassStartTimeForDisplay(classStartTimeRaw) : ''
 
   const saleP = num(info.sale_price)
   const listP = num(info.price)

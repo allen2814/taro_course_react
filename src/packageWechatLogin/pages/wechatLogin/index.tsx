@@ -177,18 +177,19 @@ export default function WechatLoginPage() {
                       请完成手机号授权以完成注册/登录
                     </Text>
                     <Button
-                      plain
-                      hoverClass='wechat-login-btn-hover'
-                      className='wechat-login-primary-btn'
+                      type='default'
+                      hoverClass='opacity-92'
+                      className='wechat-login-wx-main-btn box-border flex h-[41px] w-[334px] shrink-0 items-center justify-center rounded-[20.5px]'
+                      style={{ backgroundColor: '#FF5730' }}
                       openType={agreed ? wechatMiniLoginConfig.getPhoneNumberButtonOpenType : undefined}
                       onClick={onMainWxLoginButtonTap}
                       onGetPhoneNumber={onGetPhoneNumber}
                       onAgreePrivacyAuthorization={onAgreePrivacyAuthorization}
                     >
-                      微信登录
+                      <Text className='text-[17px] font-bold leading-none text-white'>微信登录</Text>
                     </Button>
                     <View
-                      className='mt-[12px] box-border flex h-[41px] w-[334px] items-center justify-center rounded-[20.5px] border border-solid border-[#E4E8EB] bg-white'
+                      className='mt-[12px] box-border flex h-[41px] w-[334px] shrink-0 items-center justify-center rounded-[20.5px] border border-solid border-[#E4E8EB] bg-white'
                       onClick={cancelLogin}
                     >
                       <Text className='text-[17px] font-medium leading-none text-[#2c2c3c]'>取消登录</Text>

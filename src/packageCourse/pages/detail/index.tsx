@@ -23,7 +23,7 @@ const DETAIL_TABS = ['简介', '目录'] as const
 
 export default function CourseDetailPage() {
   const [courseIdRoute] = useState(() => getCurrentInstance()?.router?.params?.id ?? '')
-  const [activeTab, setActiveTab] = useState<0 | 1>(1)
+  const [activeTab, setActiveTab] = useState<0 | 1>(0)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | undefined>()
   const [vm, setVm] = useState<CourseDetailViewModel | null>(null)
@@ -190,10 +190,18 @@ export default function CourseDetailPage() {
                         开课时间 {vm.classStartTime}
                       </Text>
                     ) : null}
+                    {vm.remarkCoverUrl ? (
+                      <Image
+                        className={`block w-full rounded-[6px] ${vm.classStartTime ? 'mt-[12px]' : ''}`}
+                        src={vm.remarkCoverUrl}
+                        mode='widthFix'
+                        lazyLoad
+                      />
+                    ) : null}
                     {vm.remark ? (
                       <Text
                         className={`text-[15px] font-normal leading-relaxed text-[#2c2c3c] ${
-                          vm.classStartTime ? 'mt-[10px]' : ''
+                          vm.classStartTime || vm.remarkCoverUrl ? 'mt-[12px]' : ''
                         }`}
                       >
                         {vm.remark}
@@ -202,18 +210,11 @@ export default function CourseDetailPage() {
                     {vm.description ? (
                       <Text
                         className={`text-[15px] font-normal leading-relaxed text-[#2c2c3c] ${
-                          vm.classStartTime || vm.remark ? 'mt-[10px]' : ''
+                          vm.classStartTime || vm.remarkCoverUrl || vm.remark ? 'mt-[10px]' : ''
                         }`}
                       >
                         {vm.description}
                       </Text>
-                    ) : null}
-                    {vm.remarkCoverUrl ? (
-                      <Image
-                        className={`block w-full rounded-[6px] ${vm.remark || vm.description || vm.classStartTime ? 'mt-[12px]' : ''}`}
-                        src={vm.remarkCoverUrl}
-                        mode='widthFix'
-                      />
                     ) : null}
                   </>
                 ) : (

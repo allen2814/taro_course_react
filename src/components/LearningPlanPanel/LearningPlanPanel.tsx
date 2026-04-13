@@ -1,12 +1,27 @@
 import { Image, Text, View } from '@tarojs/components'
 import type { ITouchEvent } from '@tarojs/components'
+import Taro from '@tarojs/taro'
 import type { FC } from 'react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { CommonCover } from '@/components/CommonCover/CommonCover'
+import {
+  fetchStudyPlanDates,
+  formatStudyPlanDateKey,
+  getMonthDateRangeISO,
+  parseStudyPlanDateKeys,
+} from '@/services/studyPlanDates'
+import {
+  fetchUserStudyPlan,
+  formatTodayPlanTime,
+  formatWeekPlanStartLine,
+  parseUserStudyPlanPayload,
+  type UserStudyPlanRow,
+} from '@/services/userStudyPlan'
 import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
 import { navigateToLessonPlay } from '@/utils/navigateLessonPlay'
 import { navigateToPlanCourseDetail } from '@/utils/navigatePlanCourseDetail'
+import { navigateToWechatLogin } from '@/utils/navigateWechatLogin'
 
 const TODAY_ICON_SRC = INDEX_PAGE_IMAGES.today
 const PLAN_DOWN_ICON_SRC = INDEX_PAGE_IMAGES.planDown
@@ -56,67 +71,21 @@ function weekContainingDay(year: number, month1to12: number, dayInMonth: number)
   return row
 }
 
-type TodayLesson = {
-  id: string
-  /** 与 `OFFICIAL_LESSONS` 对应，进入同一播放页 */
-  playLessonId: string
-  /** 课程所在自然日（与日历选中态比对） */
-  dateY: number
-  dateM: number
-  dateD: number
-  time: string
-  status: string
-  title: string
-  subtitle: string
+function isPlanRowPurchased(row: UserStudyPlanRow): boolean {
+  const p = Number(row.is_purchased)
+  if (p === 1) return true
+  const b = Number(row.is_buy)
+  return b === 1
 }
 
-/** 示例：与「今天」同一天有课；其余日期展示「今日暂无课程安排」。接入接口后替换为接口数据。 */
-const TODAY_LESSONS: TodayLesson[] = [
-  {
-    id: 't1',
-    playLessonId: 'l1',
-    dateY: 2026,
-    dateM: 4,
-    dateD: 11,
-    time: '19:20',
-    status: '待开课',
-    title: '一节课带你掌握小说阅读写作…',
-    subtitle: '一节课带你搞懂小说创作者模式',
-  },
-  {
-    id: 't2',
-    playLessonId: 'l3',
-    dateY: 2026,
-    dateM: 4,
-    dateD: 11,
-    time: '20:00',
-    status: '待开课',
-    title: '情节推进与节奏把控',
-    subtitle: '一节课带你搞懂小说创作者模式',
-  },
-]
-
-type WeekPlanItem = {
-  id: string
-  title: string
-  startTime: string
-  intro: string
+function todayPlanPurchaseLabel(row: UserStudyPlanRow): string {
+  return isPlanRowPurchased(row) ? '已购买' : '未购买'
 }
 
-const WEEK_PLAN_ITEMS: WeekPlanItem[] = [
-  {
-    id: 'p1',
-    title: '课程名课程名课程名课程名',
-    startTime: '开课时间开课时间',
-    intro: '已完成6节 · 共12节',
-  },
-  {
-    id: 'p2',
-    title: '课程名课程名课程名课程名',
-    startTime: '开课时间开课时间',
-    intro: '已完成6节 · 共12节',
-  },
-]
+/** 已购或免费课可直接进入播放 */
+function todayPlanCanOpenLesson(row: UserStudyPlanRow): boolean {
+  return isPlanRowPurchased(row) || row.is_free === 1
+}
 
 type LearningPlanPanelProps = {
   coverSrc: string
@@ -148,11 +117,59 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
   const calendarTouchStartRef = useRef<{ x: number; y: number } | null>(null)
   /** 识别为滑月后忽略紧随的 tap，避免误改选中日期 */
   const swallowNextCalendarTapRef = useRef(false)
+  /** 避免快速换月时旧请求覆盖新数据 */
+  const studyPlanFetchGenRef = useRef(0)
+  const userStudyPlanFetchGenRef = useRef(0)
+
+  const [studyPlanDateKeys, setStudyPlanDateKeys] = useState<Set<string>>(() => new Set())
+  const [todayPlanList, setTodayPlanList] = useState<UserStudyPlanRow[]>([])
+  const [weekPlanList, setWeekPlanList] = useState<UserStudyPlanRow[]>([])
 
   const calendarRows = useMemo(() => {
     if (!calendarExpanded) return [weekContainingDay(year, month, selectedDay)]
     return getWeeksInMonth(year, month)
   }, [calendarExpanded, year, month, selectedDay])
+
+  /** 当前日历「视图月」变化时拉取该月有课日期，用于日期格下划线标识 */
+  useEffect(() => {
+    const { start_date, end_date } = getMonthDateRangeISO(year, month)
+    const gen = ++studyPlanFetchGenRef.current
+    void (async () => {
+      try {
+        const res = await fetchStudyPlanDates({ start_date, end_date })
+        if (gen !== studyPlanFetchGenRef.current) return
+        const keys = parseStudyPlanDateKeys(res.data)
+        setStudyPlanDateKeys(keys)
+      } catch (e) {
+        if (gen !== studyPlanFetchGenRef.current) return
+        setStudyPlanDateKeys(new Set())
+      }
+    })()
+  }, [year, month])
+
+  /** 选中自然日（年/月/日）变化时拉取当日学习计划 */
+  useEffect(() => {
+    const gen = ++userStudyPlanFetchGenRef.current
+    void (async () => {
+      try {
+        const res = await fetchUserStudyPlan({
+          page: 1,
+          pageSize: 10,
+          year,
+          month,
+          day: selectedDay,
+        })
+        if (gen !== userStudyPlanFetchGenRef.current) return
+        const parsed = parseUserStudyPlanPayload(res.data)
+        setTodayPlanList(parsed.today_plan_result)
+        setWeekPlanList(parsed.week_plan_result)
+      } catch {
+        if (gen !== userStudyPlanFetchGenRef.current) return
+        setTodayPlanList([])
+        setWeekPlanList([])
+      }
+    })()
+  }, [year, month, selectedDay])
 
   const weekdayFull = useMemo(() => {
     const d = new Date(year, month - 1, selectedDay)
@@ -168,7 +185,10 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
     setSelectedDay(now.getDate())
   }
 
-  /** 向左滑 → 上一月；向右滑 → 下一月（以水平位移为主，避免与纵向滚动抢手势） */
+  /**
+   * 从右往左滑（手指向左、dx 为负）→ 下一月；从左往右滑 → 上一月。
+   * 与常见「时间向前」手势一致；以水平位移为主，避免与纵向滚动抢手势。
+   */
   const handleCalendarTouchStart = (e: ITouchEvent) => {
     swallowNextCalendarTapRef.current = false
     const t = e.touches?.[0]
@@ -186,25 +206,17 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
     if (Math.abs(dx) < SWIPE_MONTH_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) return
     swallowNextCalendarTapRef.current = true
     if (dx < 0) {
-      const { y: ny, m: nm } = shiftCalendarMonth(year, month, -1)
+      const { y: ny, m: nm } = shiftCalendarMonth(year, month, 1)
       setYear(ny)
       setMonth(nm)
       setSelectedDay((d) => clampDayInMonth(ny, nm, d))
     } else {
-      const { y: ny, m: nm } = shiftCalendarMonth(year, month, 1)
+      const { y: ny, m: nm } = shiftCalendarMonth(year, month, -1)
       setYear(ny)
       setMonth(nm)
       setSelectedDay((d) => clampDayInMonth(ny, nm, d))
     }
   }
-
-  const lessonsForSelectedDay = useMemo(
-    () =>
-      TODAY_LESSONS.filter(
-        (l) => l.dateY === year && l.dateM === month && l.dateD === selectedDay,
-      ),
-    [year, month, selectedDay],
-  )
 
   return (
     <View className='mt-[16px] box-border w-full pb-[8px]'>
@@ -267,6 +279,8 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
             {row.map((cell, ci) => {
               const inViewMonth = cell.y === year && cell.m === month
               const isSel = cell.y === year && cell.m === month && cell.d === selectedDay
+              const dateKey = formatStudyPlanDateKey(cell.y, cell.m, cell.d)
+              const hasStudy = studyPlanDateKeys.has(dateKey)
               const numCls = !inViewMonth
                 ? 'text-[14px] font-normal leading-none text-[#a6a7af]'
                 : isSel
@@ -286,7 +300,15 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
                     setSelectedDay(cell.d)
                   }}
                 >
-                  <Text className={numCls}>{cell.d}</Text>
+                  <View className='box-border flex flex-col items-center'>
+                    <Text className={numCls}>{cell.d}</Text>
+                    {hasStudy ? (
+                      <View
+                        className='mt-[4px] h-[2px] w-[8px] shrink-0 rounded-[1px] bg-[#ff5730]'
+                        style={{ minWidth: '12px' }}
+                      />
+                    ) : null}
+                  </View>
                 </View>
               )
             })}
@@ -302,7 +324,7 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
           style={{ width: '60px', height: '23px' }}
         />
         <View className='mt-[16px] box-border flex w-full flex-col gap-[20px]'>
-          {lessonsForSelectedDay.length === 0 ? (
+          {todayPlanList.length === 0 ? (
             <View className='box-border flex w-full flex-row items-center gap-[8px]'>
               <Image
                 className='shrink-0'
@@ -313,23 +335,41 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
               <Text className='text-[13px] font-normal leading-normal text-[#2c2c3c]'>今日暂无课程安排</Text>
             </View>
           ) : (
-            lessonsForSelectedDay.map((lesson) => (
+            todayPlanList.map((row) => (
               <View
-                key={lesson.id}
+                key={row.id}
                 className='box-border flex w-full min-w-0 flex-row items-stretch'
-                onClick={() => navigateToLessonPlay(lesson.playLessonId)}
+                onClick={() => {
+                  if (!todayPlanCanOpenLesson(row)) {
+                    void Taro.showModal({
+                      title: '提示',
+                      content: '您尚未购买该课程，是否前往购买？',
+                      confirmText: '去购买',
+                      cancelText: '取消',
+                      success: (res) => {
+                        if (res.confirm) void navigateToWechatLogin()
+                      },
+                    })
+                    return
+                  }
+                  navigateToLessonPlay(String(row.type_id), String(row.course_id))
+                }}
               >
                 <View className='box-border flex w-[52px] shrink-0 flex-col items-center'>
-                  <Text className='text-[15px] font-bold leading-none text-[#2c2c3c]'>{lesson.time}</Text>
-                  <Text className='mt-[4px] text-[11px] font-normal leading-none text-[#a6a7af]'>{lesson.status}</Text>
+                  <Text className='text-[15px] font-bold leading-none text-[#2c2c3c]'>
+                    {formatTodayPlanTime(row)}
+                  </Text>
+                  <Text className='mt-[4px] text-[11px] font-normal leading-none text-[#a6a7af]'>
+                    {todayPlanPurchaseLabel(row)}
+                  </Text>
                 </View>
                 <View className='mx-[12px] w-px shrink-0 self-stretch bg-[#E4E8EB]' />
                 <View className='box-border flex min-w-0 flex-1 flex-col justify-center'>
                   <Text className='text-[14px] font-normal leading-snug text-[#2c2c3c]' numberOfLines={2}>
-                    {lesson.title}
+                    {row.title}
                   </Text>
                   <Text className='mt-[4px] text-[12px] font-normal leading-normal text-[#a6a7af]' numberOfLines={1}>
-                    {lesson.subtitle}
+                    {row.description?.trim() ? row.description : '\u00a0'}
                   </Text>
                 </View>
               </View>
@@ -346,17 +386,29 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
           style={{ width: '60px', height: '23px' }}
         />
         <View className='mt-[16px] box-border flex w-full flex-col gap-[12px]'>
-          {WEEK_PLAN_ITEMS.map((item) => (
-            <View key={item.id} className='box-border w-full'>
-              <CommonCover
-                coverSrc={coverSrc}
-                title={item.title}
-                startTime={item.startTime}
-                intro={item.intro}
-                onClick={() => navigateToPlanCourseDetail(item.id)}
+          {weekPlanList.length === 0 ? (
+            <View className='box-border flex w-full flex-row items-center gap-[8px]'>
+              <Image
+                className='shrink-0'
+                src={PLAN_CLOCK_ICON_SRC}
+                mode='aspectFit'
+                style={{ width: '16px', height: '16px' }}
               />
+              <Text className='text-[13px] font-normal leading-normal text-[#2c2c3c]'>本周暂无计划</Text>
             </View>
-          ))}
+          ) : (
+            weekPlanList.map((row) => (
+              <View key={row.id} className='box-border w-full'>
+                <CommonCover
+                  coverSrc={row.cover?.trim() ? row.cover : coverSrc}
+                  title={row.title}
+                  startTime={formatWeekPlanStartLine(row)}
+                  intro={row.description?.trim() ? row.description : ' '}
+                  onClick={() => navigateToPlanCourseDetail(String(row.course_id))}
+                />
+              </View>
+            ))
+          )}
         </View>
       </View>
     </View>

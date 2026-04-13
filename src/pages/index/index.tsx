@@ -17,8 +17,8 @@ import {
   type CourseGroupResultItem,
   type RecAlbumResultItem,
 } from '@/services/courseList'
+import { fetchMyCourseList, mapMyCourseListToCards } from '@/services/myCourseList'
 import { navigateToCourseDetail } from '@/utils/navigateCourseDetail'
-import { navigateToPlanCourseDetail } from '@/utils/navigatePlanCourseDetail'
 
 const HOME_TABS = ['精选课程', '学习计划', '我的课程'] as const
 
@@ -28,42 +28,7 @@ const INDEX_BG_SRC_WRITING = INDEX_PAGE_IMAGES.writingCover
 
 const MINE_SUB_TABS = ['已购课程', '最近学习'] as const
 
-type MineCourseItem = {
-  id: string
-  title: string
-  startTime: string
-  intro: string
-}
-
-const MY_PURCHASED_LIST: MineCourseItem[] = [
-  {
-    id: 'mp1',
-    title: '课程名课程名课程名课程名',
-    startTime: '开课时间开课时间',
-    intro: '已完成6节 · 共12节',
-  },
-  {
-    id: 'mp2',
-    title: '课程名课程名课程名课程名',
-    startTime: '开课时间开课时间',
-    intro: '已完成6节 · 共12节',
-  },
-]
-
-const MY_RECENT_LIST: MineCourseItem[] = [
-  {
-    id: 'mr1',
-    title: '课程名课程名课程名课程名',
-    startTime: '开课时间开课时间',
-    intro: '已完成6节 · 共12节',
-  },
-  {
-    id: 'mr2',
-    title: '课程名课程名课程名课程名',
-    startTime: '开课时间开课时间',
-    intro: '已完成6节 · 共12节',
-  },
-]
+type MineCourseCard = ReturnType<typeof mapCourseResultRowToCard>
 
 type IndexPageState = {
   activeTab: number
@@ -74,6 +39,10 @@ type IndexPageState = {
   courseGroups: CourseGroupResultItem[]
   featuredLoading: boolean
   featuredLoadError?: string
+  /** 「我的课程」列表 */
+  mineCourseCards: MineCourseCard[]
+  mineLoading: boolean
+  mineLoadError?: string
 }
 
 export default class IndexPage extends Component<Record<string, never>, IndexPageState> {
@@ -83,6 +52,8 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
     recAlbumResult: [],
     courseGroups: [],
     featuredLoading: false,
+    mineCourseCards: [],
+    mineLoading: false,
   }
 
   componentDidMount() {
@@ -94,6 +65,11 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
   componentDidUpdate(_prevProps: unknown, prevState: IndexPageState) {
     if (this.state.activeTab === 0 && prevState.activeTab !== 0) {
       void this.loadFeaturedCourseList()
+    }
+    if (this.state.activeTab === 2) {
+      if (prevState.activeTab !== 2 || prevState.mineSubTab !== this.state.mineSubTab) {
+        void this.loadMyCourseList()
+      }
     }
   }
 
@@ -126,10 +102,52 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
     }
   }
 
+  /** 「我的课程」：`type` 0 已购 / 1 最近学习 */
+  loadMyCourseList = async () => {
+    const base = getApiBaseUrl()
+    if (!base) {
+      this.setState({
+        mineLoading: false,
+        mineCourseCards: [],
+        mineLoadError:
+          '未配置接口地址：请在 .env.development 中设置 TARO_APP_API_BASE（无尾斜杠），保存后重新编译。',
+      })
+      return
+    }
+    const { mineSubTab } = this.state
+    this.setState({ mineLoading: true, mineLoadError: undefined })
+    try {
+      const res = await fetchMyCourseList({
+        type: mineSubTab,
+        page: 1,
+        pageSize: 10,
+      })
+      if (res.statusCode && res.statusCode !== 200) {
+        throw new Error(`请求失败 ${res.statusCode}`)
+      }
+      const mineCourseCards = mapMyCourseListToCards(res.data)
+      this.setState({ mineCourseCards, mineLoading: false })
+    } catch (e) {
+      this.setState({
+        mineLoading: false,
+        mineCourseCards: [],
+        mineLoadError: e instanceof Error ? e.message : '网络异常',
+      })
+    }
+  }
+
   render() {
-    const { activeTab, mineSubTab, recAlbumResult, courseGroups, featuredLoading, featuredLoadError } =
-      this.state
-    const mineCourseList = mineSubTab === 0 ? MY_PURCHASED_LIST : MY_RECENT_LIST
+    const {
+      activeTab,
+      mineSubTab,
+      recAlbumResult,
+      courseGroups,
+      featuredLoading,
+      featuredLoadError,
+      mineCourseCards,
+      mineLoading,
+      mineLoadError,
+    } = this.state
     const mapGroupCourses = (group: (typeof courseGroups)[number]) =>
       group.course_result?.map((row) => mapCourseResultRowToCard(row)).filter((c) => c.id && c.coverSrc) ?? []
 
@@ -300,15 +318,25 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
                   )
                 })}
               </View>
+              {mineLoadError ? (
+                <Text className='mt-[12px] text-[13px] leading-snug text-[#ff5730]'>{mineLoadError}</Text>
+              ) : null}
+              {mineLoading ? (
+                <Text className='mt-[12px] text-[13px] leading-snug text-[#a6a7af]'>加载中…</Text>
+              ) : null}
               <View className='mt-[16px] box-border flex w-full flex-col gap-[16px]'>
-                {mineCourseList.map((item) => (
+                {!mineLoading && !mineLoadError && mineCourseCards.length === 0 ? (
+                  <Text className='text-[13px] leading-snug text-[#a6a7af]'>暂无课程</Text>
+                ) : null}
+                {mineCourseCards.map((item) => (
                   <View key={item.id} className='box-border w-full'>
                     <CommonCover
-                      coverSrc={INDEX_BG_SRC_WRITING}
+                      coverSrc={item.coverSrc?.trim() ? item.coverSrc : INDEX_BG_SRC_WRITING}
                       title={item.title}
-                      startTime={item.startTime}
-                      intro={item.intro}
-                      onClick={() => navigateToPlanCourseDetail(item.id)}
+                      startTime={item.startTime || '开课时间待定'}
+                      intro={item.intro || ' '}
+                      price={item.price}
+                      onClick={() => navigateToCourseDetail(item.id)}
                     />
                   </View>
                 ))}
