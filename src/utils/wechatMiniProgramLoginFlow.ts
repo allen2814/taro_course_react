@@ -3,19 +3,16 @@
  * 阶段一：`POST /login`，JSON `{ code }` → 返回 `token`、`needPhone`、`bindToken`。
  * 阶段二：`token` 为空时未绑手机：`POST /wx/bindphone`，JSON `{ phoneCode, bindToken }`（`phoneCode` 为 getPhoneNumber 的 code）。
  *
- * 路径中含 `basic-api` 时（见 {@link WECHAT_MINI_SILENT_LOGIN_API_PATH} 等）：请求发往 `https://miniapi.mixs.cn`，
- * URL 中去掉 `basic-api` 片段（如 `/course/login` → `https://miniapi.mixs.cn/login`），与业务 API 基座无关。
+ * 路径以 `/course/` 开头（见 {@link WECHAT_MINI_SILENT_LOGIN_API_PATH} 等）：请求发往 {@link WECHAT_COURSE_AUTH_PROXY_ORIGIN}，
+ * **保留** path 中的 `/course`（如 `/course/login` → `https://api.easyipx.zuidie.net/course/login`），与 `TARO_APP_API_BASE` 无关。
+ *
+ * 本地看实际请求 URL：开发构建默认会在 Console 打印 `[wechat-auth-url]`；不需要时可设 `TARO_APP_DEBUG_AUTH_URL=0`。
  */
 import Taro from '@tarojs/taro'
 
 import { getApiBaseUrl } from '@/config/apiBase'
-import {
-  getAuthSession,
-  hasAuthToken,
-  normalizeLoginResponse,
-  saveAuthSession,
-  type AuthSession,
-} from '@/utils/authStorage'
+import { normalizeLoginResponse, saveAuthSession, type AuthSession } from '@/utils/authStorage'
+import { httpRequest } from '@/utils/httpClient'
 import { refreshUserProfileAfterLoginSession } from '@/utils/postLoginSession'
 
 /** 静默登录第一步：`wx.login` → `POST /login` + JSON `{ code }` */
@@ -29,8 +26,8 @@ export const WECHAT_MINI_PHONE_LOGIN_API_PATH = WECHAT_BIND_PHONE_API_PATH
 
 export const WECHAT_MINI_PROGRAM_LOGIN_API_PATH = WECHAT_MINI_SILENT_LOGIN_API_PATH
 
-/** 路径中含 `basic-api` 时，改用该域名请求，并从 path 中去掉 `basic-api`（本地/线上一致） */
-const WECHAT_BASIC_API_PROXY_ORIGIN = 'https://miniapi.mixs.cn'
+/** `/course/...` 登录接口走独立域名，path 原样拼接（含 `/course`） */
+export const WECHAT_COURSE_AUTH_PROXY_ORIGIN = 'https://api.easyipx.zuidie.net'
 
 const WECHAT_PENDING_BIND_TOKEN_STORAGE_KEY = 'wechat_pending_bind_token_for_login'
 /** 旧版存 openid，清除会话时一并删掉 */
@@ -47,8 +44,6 @@ export const wechatMiniLoginConfig = {
 
   navigateHomeWhenSilentLoginHasToken: true,
   navigateHomeWhenPhoneLoginSuccess: true,
-
-  skipSilentLoginWhenAlreadyLoggedIn: true,
 }
 
 export type WechatGetPhoneNumberDetail = {
@@ -111,53 +106,59 @@ export function clearPendingWechatOpenIdForLogin() {
   clearPendingBindTokenForLogin()
 }
 
-/** 去掉路径里的 `basic-api` 并合并重复 `/` */
-function stripBasicApiFromPath(path: string): string {
-  const normalized = path.startsWith('/') ? path : `/${path}`
-  const stripped = normalized.replace(/course/g, '')
-  const collapsed = stripped.replace(/\/{2,}/g, '/')
-  return collapsed.length ? collapsed : '/'
+function usesCourseAuthProxyPath(path: string): boolean {
+  const p = path.startsWith('/') ? path : `/${path}`
+  return p === '/course' || p.startsWith('/course/')
 }
 
-/** 登录相关 JSON 请求 URL：`basic-api` → 走 {@link WECHAT_BASIC_API_PROXY_ORIGIN}，否则走 `TARO_APP_API_BASE` */
+function shouldLogWechatAuthUrl(): boolean {
+  try {
+    const raw = String(process.env.TARO_APP_DEBUG_AUTH_URL ?? '').trim().toLowerCase()
+    if (raw === '0' || raw === 'false' || raw === 'off') return false
+    if (raw === '1' || raw === 'true' || raw === 'on') return true
+    return process.env.NODE_ENV === 'development'
+  } catch {
+    return false
+  }
+}
+
+function logWechatAuthResolvedUrl(payload: {
+  path: string
+  resolvedUrl: string
+  mode: 'course_proxy' | 'api_base'
+}) {
+  if (!shouldLogWechatAuthUrl()) return
+  console.info('[wechat-auth-url]', payload)
+}
+
+/** 登录相关 JSON 请求 URL：`/course/...` → 走 {@link WECHAT_COURSE_AUTH_PROXY_ORIGIN}，否则走 `TARO_APP_API_BASE` */
 function buildWechatAuthJsonUrl(path: string): string {
-  if (!path.includes('basic-api')) {
+  const normalized = path.startsWith('/') ? path : `/${path}`
+  if (!usesCourseAuthProxyPath(normalized)) {
     const base = getApiBaseUrl().replace(/\/$/, '')
     if (!base) throw new Error('no_api_base')
-    return `${base}${path.startsWith('/') ? path : `/${path}`}`
+    const url = `${base}${normalized}`
+    logWechatAuthResolvedUrl({ path: normalized, resolvedUrl: url, mode: 'api_base' })
+    return url
   }
-  const origin = WECHAT_BASIC_API_PROXY_ORIGIN.replace(/\/$/, '')
-  return `${origin}${stripBasicApiFromPath(path)}`
-}
-
-/** 与 Vue `request` 拦截器对 `{ code, data }` 的解包一致 */
-function unwrapServicePayload(payload: unknown): unknown {
-  if (payload != null && typeof payload === 'object' && 'code' in payload) {
-    const o = payload as Record<string, unknown>
-    const c = String(o.code)
-    if (c === '0' || c === '200') {
-      return 'data' in o ? o.data : payload
-    }
-    const msg = String(o.msg ?? o.message ?? '请求失败')
-    throw new Error(msg)
-  }
-  return payload
+  const origin = WECHAT_COURSE_AUTH_PROXY_ORIGIN.replace(/\/$/, '')
+  const url = `${origin}${normalized}`
+  logWechatAuthResolvedUrl({ path: normalized, resolvedUrl: url, mode: 'course_proxy' })
+  return url
 }
 
 async function weappPostJson(path: string, body: Record<string, string>): Promise<unknown> {
   const url = buildWechatAuthJsonUrl(path)
-  const res = await Taro.request<unknown>({
+  const { data } = await httpRequest({
     url,
     method: 'POST',
+    data: body,
+    auth: false,
     header: {
       'Content-Type': 'application/json',
     },
-    data: body,
   })
-  if (res.statusCode != null && res.statusCode !== 200) {
-    throw new Error(`http_${res.statusCode}`)
-  }
-  return unwrapServicePayload(res.data)
+  return data
 }
 
 function strTrim(v: unknown): string {
@@ -182,11 +183,6 @@ function parseLoginStep1Response(result: unknown): LoginStep1Parse {
   if (token.length > 0) {
     const session = normalizeLoginResponse(result)
     if (session) return { kind: 'session', session }
-    const nested = o.data
-    if (nested != null && typeof nested === 'object') {
-      const session2 = normalizeLoginResponse(nested)
-      if (session2) return { kind: 'session', session: session2 }
-    }
     console.warn('[parseLoginStep1Response] token 存在但无法解析为会话', result)
     return { kind: 'error', reason: 'token_parse_failed' }
   }
@@ -296,11 +292,7 @@ async function afterSessionEstablished(
   await requestUserProfileIfConfigured(options.onUserProfileSuccess)
 
   if (options.toastSuccess) {
-    Taro.showToast({
-      title:
-        userInfoLoaded || options.userInfoLoadedHint ? '登录成功' : '登录成功，用户信息未加载',
-      icon: userInfoLoaded ? 'success' : 'none',
-    })
+    Taro.showToast({ title: '登录成功', icon: 'success' })
   }
 
   if (options.navigateToHome) {
@@ -314,13 +306,6 @@ async function afterSessionEstablished(
 
 export async function runSilentWechatLoginOnLoginPageEnter(): Promise<SilentWechatLoginOnPageResult> {
   if (!isWeapp()) return { status: 'error', reason: 'not_weapp' }
-
-  if (wechatMiniLoginConfig.skipSilentLoginWhenAlreadyLoggedIn && hasAuthToken()) {
-    clearPendingBindTokenForLogin()
-    const existing = getAuthSession()
-    const userInfoLoaded = existing ? await refreshUserProfileAfterLoginSession(existing) : false
-    return { status: 'has_token', userInfoLoaded }
-  }
 
   try {
     await ensurePrivacyAuthorizeIfConfigured()

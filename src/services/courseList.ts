@@ -1,7 +1,5 @@
-import Taro from '@tarojs/taro'
-
-import { getAuthRequestHeaders } from '@/utils/authToken'
 import { formatClassStartTimeForDisplay } from '@/utils/formatClassStartTime'
+import { httpRequest } from '@/utils/httpClient'
 
 const COURSE_LIST_PATH = '/v1/course/courseList'
 
@@ -16,10 +14,6 @@ const DEFAULT_QUERY: CourseListQuery = {
   page: 1,
   pageSize: 10,
   saleType: 0,
-}
-
-function apiBase(): string {
-  return (process.env.TARO_APP_API_BASE ?? '').replace(/\/$/, '')
 }
 
 function buildMultipartBody(
@@ -46,18 +40,11 @@ function buildMultipartBody(
  * 若后端 **只认 multipart 正文**（且允许用 POST 调同一逻辑），可改用 {@link fetchCourseCourseListMultipartPost}。
  */
 export async function fetchCourseCourseList(query: Partial<CourseListQuery> = {}) {
-  const base = apiBase()
-  if (!base) {
-    return Promise.reject(new Error('未配置 TARO_APP_API_BASE'))
-  }
   const params = { ...DEFAULT_QUERY, ...query }
-  return Taro.request<unknown>({
-    url: `${base}${COURSE_LIST_PATH}`,
+  return httpRequest({
+    url: COURSE_LIST_PATH,
     method: 'GET',
     data: params,
-    header: {
-      ...getAuthRequestHeaders(),
-    },
   })
 }
 
@@ -66,18 +53,13 @@ export async function fetchCourseCourseList(query: Partial<CourseListQuery> = {}
  * 仅在后端不接受 GET query、且提供 POST 入口时使用。
  */
 export async function fetchCourseCourseListMultipartPost(query: Partial<CourseListQuery> = {}) {
-  const base = apiBase()
-  if (!base) {
-    return Promise.reject(new Error('未配置 TARO_APP_API_BASE'))
-  }
   const params = { ...DEFAULT_QUERY, ...query }
   const boundary = `----taroCourse${Date.now()}`
   const body = buildMultipartBody(params, boundary)
-  return Taro.request<unknown>({
-    url: `${base}${COURSE_LIST_PATH}`,
+  return httpRequest({
+    url: COURSE_LIST_PATH,
     method: 'POST',
     header: {
-      ...getAuthRequestHeaders(),
       'Content-Type': `multipart/form-data; boundary=${boundary}`,
     },
     data: body,

@@ -19,7 +19,7 @@ function coerceUserId(raw: unknown): number | null {
   return null
 }
 
-const USER_ID_KEYS = ['user_id', 'id', 'userId', 'uid', 'member_id', 'memberId'] as const
+const USER_ID_KEYS = ['user_id', 'id', 'userId', 'uid', 'userid', 'member_id', 'memberId'] as const
 
 function pickUserIdFromRecord(o: Record<string, unknown>): number | null {
   for (const k of USER_ID_KEYS) {
@@ -70,16 +70,18 @@ function parseSession(raw: unknown): AuthSession | null {
     }
   }
   if (id == null) id = tryUserIdFromJwtToken(tokenRaw)
-  if (id == null) return null
+  /* 仅有 token、无用户 id 时仍落库，供 Authorization 使用（user_id 占位 0） */
+  if (id == null) return { token: tokenRaw, user_id: 0 }
   return { token: tokenRaw, user_id: id }
 }
 
-/** 与 Vue 项目 `normalizeLoginResponse` 一致 */
+/** 与 Vue 项目 `normalizeLoginResponse` 一致；`data` 为空时仅用根级字段 */
 export function normalizeLoginResponse(result: unknown): AuthSession | null {
   const direct = parseSession(result)
   if (direct) return direct
   if (result && typeof result === 'object' && 'data' in result) {
-    return parseSession((result as { data: unknown }).data)
+    const data = (result as { data: unknown }).data
+    if (data != null && typeof data === 'object') return parseSession(data)
   }
   return null
 }

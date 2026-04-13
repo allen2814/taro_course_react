@@ -1,12 +1,6 @@
-import Taro from '@tarojs/taro'
-
-import { getAuthRequestHeaders } from '@/utils/authToken'
+import { httpRequest } from '@/utils/httpClient'
 
 const STUDY_PLAN_DATES_PATH = '/v1/course/studyPlanDates'
-
-function apiBase(): string {
-  return (process.env.TARO_APP_API_BASE ?? '').trim().replace(/\/$/, '')
-}
 
 function buildMultipartBody(fields: Record<string, string>, boundary: string): string {
   const CRLF = '\r\n'
@@ -90,39 +84,27 @@ export function getMonthDateRangeISO(year: number, month1to12: number): {
  * 若后端只认 multipart 正文，请改用 {@link fetchStudyPlanDatesMultipartPost}（POST 同路径）。
  */
 export async function fetchStudyPlanDates(params: { start_date: string; end_date: string }) {
-  const base = apiBase()
-  if (!base) {
-    return Promise.reject(new Error('未配置 TARO_APP_API_BASE'))
-  }
-  return Taro.request<unknown>({
-    url: `${base}${STUDY_PLAN_DATES_PATH}`,
+  return httpRequest({
+    url: STUDY_PLAN_DATES_PATH,
     method: 'GET',
     data: {
       start_date: params.start_date,
       end_date: params.end_date,
-    },
-    header: {
-      ...getAuthRequestHeaders(),
     },
   })
 }
 
 /** POST + multipart/form-data（与课程列表 multipart 用法一致） */
 export async function fetchStudyPlanDatesMultipartPost(params: { start_date: string; end_date: string }) {
-  const base = apiBase()
-  if (!base) {
-    return Promise.reject(new Error('未配置 TARO_APP_API_BASE'))
-  }
   const boundary = `----studyPlan${Date.now()}`
   const body = buildMultipartBody(
     { start_date: params.start_date, end_date: params.end_date },
     boundary,
   )
-  return Taro.request<unknown>({
-    url: `${base}${STUDY_PLAN_DATES_PATH}`,
+  return httpRequest({
+    url: STUDY_PLAN_DATES_PATH,
     method: 'POST',
     header: {
-      ...getAuthRequestHeaders(),
       'Content-Type': `multipart/form-data; boundary=${boundary}`,
     },
     data: body,

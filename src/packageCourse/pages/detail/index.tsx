@@ -48,9 +48,6 @@ export default function CourseDetailPage() {
     void (async () => {
       try {
         const res = await fetchCourseCourseInfo(courseId)
-        if (res.statusCode && res.statusCode !== 200) {
-          throw new Error(`请求失败 ${res.statusCode}`)
-        }
         const raw = pickCourseInfoObject(res.data)
         if (!raw || typeof raw !== 'object') {
           throw new Error('暂无课程数据')

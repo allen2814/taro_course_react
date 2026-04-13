@@ -4,13 +4,7 @@ import Taro from '@tarojs/taro'
 export const AUTH_TOKEN_STORAGE_KEY = 'token'
 
 /**
- * 本地未写入 token 时使用的默认 JWT（便于联调；上线后建议删除或改为仅开发环境生效）。
- */
-export const DEFAULT_AUTH_TOKEN =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjaGFubmVsIjoiMSIsImV4cCI6MTgwNzQzMDgxOSwiaWF0IjoxNzc1ODk0ODE5LCJ1c2VyaWQiOiIxMDA4MTkifQ.yVKN3_wKtLDZHa7e88qqYYC_CgL0pi6pYSXXVxvsGds'
-
-/**
- * 读取登录 token：优先浏览器 `localStorage`（H5），其次 Taro 存储；都没有则用 {@link DEFAULT_AUTH_TOKEN}。
+ * 读取登录 token：优先浏览器 `localStorage`（H5），其次 Taro 存储；未登录返回空串（不再使用内置默认 JWT）。
  */
 export function getStoredToken(): string {
   try {
@@ -31,7 +25,7 @@ export function getStoredToken(): string {
   } catch {
     /* 忽略 */
   }
-  return DEFAULT_AUTH_TOKEN
+  return ''
 }
 
 /** 供 `Taro.request` 的 `header`（始终可带默认 token） */

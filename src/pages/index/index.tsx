@@ -89,9 +89,6 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
     this.setState({ featuredLoading: true, featuredLoadError: undefined })
     try {
       const res = await fetchCourseCourseList()
-      if (res.statusCode && res.statusCode !== 200) {
-        throw new Error(`请求失败 ${res.statusCode}`)
-      }
       const { recAlbumResult, courseGroups } = parseCourseListFeaturedPayload(res.data)
       this.setState({ recAlbumResult, courseGroups, featuredLoading: false })
     } catch (e) {
@@ -122,9 +119,6 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
         page: 1,
         pageSize: 10,
       })
-      if (res.statusCode && res.statusCode !== 200) {
-        throw new Error(`请求失败 ${res.statusCode}`)
-      }
       const mineCourseCards = mapMyCourseListToCards(res.data)
       this.setState({ mineCourseCards, mineLoading: false })
     } catch (e) {

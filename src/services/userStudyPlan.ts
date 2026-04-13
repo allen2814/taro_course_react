@@ -1,7 +1,5 @@
-import Taro from '@tarojs/taro'
-
-import { getAuthRequestHeaders } from '@/utils/authToken'
 import { formatClassStartTimeForDisplay } from '@/utils/formatClassStartTime'
+import { httpRequest } from '@/utils/httpClient'
 
 const USER_STUDY_PLAN_PATH = '/v1/course/userStudyPlan'
 
@@ -80,10 +78,6 @@ export function formatWeekPlanStartLine(row: UserStudyPlanRow): string {
   return t.length >= 16 ? t.slice(0, 16) : t
 }
 
-function apiBase(): string {
-  return (process.env.TARO_APP_API_BASE ?? '').trim().replace(/\/$/, '')
-}
-
 export type UserStudyPlanQuery = {
   /** 默认 1 */
   page?: number
@@ -99,14 +93,10 @@ export type UserStudyPlanQuery = {
  * 文档若为「GET + multipart/form-data」：小程序端 GET 的 `data` 会作为 **query** 传递，字段名与表单一致。
  */
 export async function fetchUserStudyPlan(params: UserStudyPlanQuery) {
-  const base = apiBase()
-  if (!base) {
-    return Promise.reject(new Error('未配置 TARO_APP_API_BASE'))
-  }
   const page = params.page ?? 1
   const pageSize = params.pageSize ?? 10
-  return Taro.request<unknown>({
-    url: `${base}${USER_STUDY_PLAN_PATH}`,
+  return httpRequest({
+    url: USER_STUDY_PLAN_PATH,
     method: 'GET',
     data: {
       page,
@@ -114,9 +104,6 @@ export async function fetchUserStudyPlan(params: UserStudyPlanQuery) {
       year: params.year,
       month: params.month,
       day: params.day,
-    },
-    header: {
-      ...getAuthRequestHeaders(),
     },
   })
 }

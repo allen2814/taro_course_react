@@ -1,14 +1,8 @@
-import Taro from '@tarojs/taro'
-
 import type { OfficialLessonRow } from '@/constants/officialLessons'
-import { getAuthRequestHeaders } from '@/utils/authToken'
 import { formatClassStartTimeForDisplay } from '@/utils/formatClassStartTime'
+import { httpRequest } from '@/utils/httpClient'
 
 const COURSE_INFO_PATH = '/v1/course/courseInfo'
-
-function apiBase(): string {
-  return (process.env.TARO_APP_API_BASE ?? '').replace(/\/$/, '')
-}
 
 function str(v: unknown): string {
   return v == null ? '' : String(v)
@@ -23,26 +17,24 @@ function num(v: unknown): number {
  * 课程详情 `GET /v1/course/courseInfo`，query：`course_id`
  */
 export async function fetchCourseCourseInfo(courseId: string | number) {
-  const base = apiBase()
-  if (!base) {
-    return Promise.reject(new Error('未配置 TARO_APP_API_BASE'))
-  }
-  return Taro.request<unknown>({
-    url: `${base}${COURSE_INFO_PATH}`,
+  return httpRequest({
+    url: COURSE_INFO_PATH,
     method: 'GET',
     data: { course_id: courseId },
-    header: {
-      ...getAuthRequestHeaders(),
-    },
   })
 }
 
-/** 从响应中取出课程对象（兼容 `data` / `data.data`） */
+/** 从响应中取出课程对象（兼容 `data` / `data.data`；拦截解包后根即课程对象） */
 export function pickCourseInfoObject(resData: unknown): Record<string, unknown> | null {
   const d = resData as Record<string, unknown> | null | undefined
   if (!d || typeof d !== 'object') return null
   const inner = d.data
-  if (inner == null || typeof inner !== 'object' || Array.isArray(inner)) return null
+  if (inner == null || typeof inner !== 'object' || Array.isArray(inner)) {
+    if (d.chapter_info != null || d.title || d.course_name || d.course_id != null) {
+      return d
+    }
+    return null
+  }
   const o = inner as Record<string, unknown>
   const nested = o.data
   if (nested && typeof nested === 'object' && !Array.isArray(nested)) {

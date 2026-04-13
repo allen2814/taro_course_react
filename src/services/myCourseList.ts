@@ -1,13 +1,7 @@
-import Taro from '@tarojs/taro'
-
-import { getAuthRequestHeaders } from '@/utils/authToken'
 import { mapCourseResultRowToCard, pickCourseListRows } from '@/services/courseList'
+import { httpRequest } from '@/utils/httpClient'
 
 const MY_COURSE_LIST_PATH = '/v1/course/myCourseList'
-
-function apiBase(): string {
-  return (process.env.TARO_APP_API_BASE ?? '').trim().replace(/\/$/, '')
-}
 
 export type MyCourseListQuery = {
   /** 0 已购课程，1 最近学习 */
@@ -23,22 +17,15 @@ export type MyCourseListQuery = {
  * Query：`type`、`page`、`pageSize`（小程序 GET 的 `data` 会序列化为 query）。
  */
 export async function fetchMyCourseList(params: MyCourseListQuery) {
-  const base = apiBase()
-  if (!base) {
-    return Promise.reject(new Error('未配置 TARO_APP_API_BASE'))
-  }
   const page = params.page ?? 1
   const pageSize = params.pageSize ?? 10
-  return Taro.request<unknown>({
-    url: `${base}${MY_COURSE_LIST_PATH}`,
+  return httpRequest({
+    url: MY_COURSE_LIST_PATH,
     method: 'GET',
     data: {
       type: params.type,
       page,
       pageSize,
-    },
-    header: {
-      ...getAuthRequestHeaders(),
     },
   })
 }

@@ -12,6 +12,7 @@ import {
   runSilentWechatLoginOnLoginPageEnter,
   wechatMiniLoginConfig,
   type WechatGetPhoneNumberDetail,
+  type WechatMiniProgramLoginOutcome,
 } from '@/utils/wechatMiniProgramLoginFlow'
 
 import './index.css'
@@ -119,15 +120,22 @@ export default function WechatLoginPage() {
     setShowAgreeConfirm(false)
   }, [])
 
+  const applyPhoneLoginResult = useCallback((r: WechatMiniProgramLoginOutcome) => {
+    if (r.ok) setPhase('has_token')
+  }, [])
+
   const onPopupAgreeGetPhoneNumber = useCallback((e: { detail?: WechatGetPhoneNumberDetail }) => {
     setAgreed(true)
     setShowAgreeConfirm(false)
-    void completeWechatLoginWithOpenidAndPhoneFromEvent(e)
-  }, [])
+    void completeWechatLoginWithOpenidAndPhoneFromEvent(e).then(applyPhoneLoginResult)
+  }, [applyPhoneLoginResult])
 
-  const onGetPhoneNumber = useCallback((e: { detail?: WechatGetPhoneNumberDetail }) => {
-    void completeWechatLoginWithOpenidAndPhoneFromEvent(e)
-  }, [])
+  const onGetPhoneNumber = useCallback(
+    (e: { detail?: WechatGetPhoneNumberDetail }) => {
+      void completeWechatLoginWithOpenidAndPhoneFromEvent(e).then(applyPhoneLoginResult)
+    },
+    [applyPhoneLoginResult],
+  )
 
   const onAgreePrivacyAuthorization = useCallback(() => {
     /* 与 Vue 项目一致：隐私授权回调占位 */
@@ -310,21 +318,26 @@ export default function WechatLoginPage() {
           >
             <Text className='mb-5 block text-center text-[16px] font-medium text-[#333]'>是否同意协议？</Text>
             <View className='flex items-center justify-center gap-3'>
-              <Button
-                plain
-                hoverClass='wechat-login-btn-hover'
-                className='agree-popup-ok-btn'
-                openType={wechatMiniLoginConfig.getPhoneNumberButtonOpenType}
-                onGetPhoneNumber={onPopupAgreeGetPhoneNumber}
-                onAgreePrivacyAuthorization={onAgreePrivacyAuthorization}
-              >
-                同意
-              </Button>
+              <View className='relative shrink-0'>
+                <View className='agree-popup-ok-face pointer-events-none box-border rounded-lg bg-[#fe9480] px-4 py-2'>
+                  <Text className='text-center text-[14px] font-normal leading-none text-white'>同意</Text>
+                </View>
+                <Button
+                  type='default'
+                  className='agree-popup-ok-hit'
+                  openType={wechatMiniLoginConfig.getPhoneNumberButtonOpenType}
+                  onGetPhoneNumber={onPopupAgreeGetPhoneNumber}
+                  onAgreePrivacyAuthorization={onAgreePrivacyAuthorization}
+                />
+              </View>
               <View
-                className='rounded-lg border border-solid border-[#e4e8eb] px-4 py-1.5'
-                onClick={onAgreeConfirmNo}
+                className='agree-popup-cancel-face box-border shrink-0 rounded-lg border border-solid border-[#e4e8eb] bg-white px-4 py-2 active:opacity-80'
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onAgreeConfirmNo()
+                }}
               >
-                <Text className='text-[14px] font-normal' style={{ color: '#666' }}>
+                <Text className='text-center text-[14px] font-normal leading-none' style={{ color: '#666' }}>
                   不同意
                 </Text>
               </View>

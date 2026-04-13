@@ -190,9 +190,6 @@ export default function LessonPlayPage() {
     void (async () => {
       try {
         const res = await fetchCourseCourseInfo(courseIdParam)
-        if (res.statusCode && res.statusCode !== 200) {
-          throw new Error(`请求失败 ${res.statusCode}`)
-        }
         const raw = pickCourseInfoObject(res.data)
         if (!raw || typeof raw !== 'object') throw new Error('暂无课程数据')
         const vm = courseInfoToViewModel(raw)
