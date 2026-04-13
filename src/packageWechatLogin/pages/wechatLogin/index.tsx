@@ -54,6 +54,7 @@ export default function WechatLoginPage() {
         const map: Record<string, string> = {
           no_code: '获取微信凭证失败',
           unrecognized_response: '服务返回异常，请稍后重试',
+          no_bind_token: '登录返回缺少绑定凭证，请稍后重试',
           token_parse_failed:
             '已返回登录凭证但缺少用户标识，请联系后端对齐 user_id/id 等字段或 JWT 声明',
           request_error: '网络异常，请稍后重试',

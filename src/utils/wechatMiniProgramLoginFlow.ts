@@ -1,36 +1,39 @@
 /**
- * 微信小程序登录两阶段逻辑（从 taro-template-vue-main 的 `wechatMiniProgramLoginFlow.ts` 对齐）。
- * 阶段一：`/wxlogin/user/wechat/login_code`（dev）或 `/user/wechat/login_code`（prod）
- * 阶段二：`/wxlogin/user/wechat/login_phone`（dev）或 `/user/wechat/login_phone`（prod）
+ * 微信小程序登录两阶段逻辑。
+ * 阶段一：`POST /login`，JSON `{ code }` → 返回 `token`、`needPhone`、`bindToken`。
+ * 阶段二：`token` 为空时未绑手机：`POST /wx/bindphone`，JSON `{ phoneCode, bindToken }`（`phoneCode` 为 getPhoneNumber 的 code）。
  *
- * 请求体：与 Vue 一致，小程序端为 `application/x-www-form-urlencoded`（等价于原项目 `buildMultipartFormData` 在 weapp 上的行为）。
+ * 路径中含 `basic-api` 时（见 {@link WECHAT_MINI_SILENT_LOGIN_API_PATH} 等）：请求发往 `https://miniapi.mixs.cn`，
+ * URL 中去掉 `basic-api` 片段（如 `/course/login` → `https://miniapi.mixs.cn/login`），与业务 API 基座无关。
  */
 import Taro from '@tarojs/taro'
 
 import { getApiBaseUrl } from '@/config/apiBase'
 import {
-  clearAuthSession,
   getAuthSession,
   hasAuthToken,
   normalizeLoginResponse,
   saveAuthSession,
   type AuthSession,
 } from '@/utils/authStorage'
-import { getLoginClientType } from '@/utils/loginClientType'
 import { refreshUserProfileAfterLoginSession } from '@/utils/postLoginSession'
 
-export const WECHAT_MINI_SILENT_LOGIN_API_PATH =
-  process.env.NODE_ENV === 'development'
-    ? '/wxlogin/user/wechat/login_code'
-    : '/user/wechat/login_code'
+/** 静默登录第一步：`wx.login` → `POST /login` + JSON `{ code }` */
+export const WECHAT_MINI_SILENT_LOGIN_API_PATH = '/course/login'
 
-export const WECHAT_MINI_PHONE_LOGIN_API_PATH =
-  process.env.NODE_ENV === 'development'
-    ? '/wxlogin/user/wechat/login_phone'
-    : '/user/wechat/login_phone'
+/** 第二步：手机号绑定（需第一步返回的 `bindToken`） */
+export const WECHAT_BIND_PHONE_API_PATH = '/course/wx/bindphone'
+
+/** @deprecated 请使用 {@link WECHAT_BIND_PHONE_API_PATH} */
+export const WECHAT_MINI_PHONE_LOGIN_API_PATH = WECHAT_BIND_PHONE_API_PATH
 
 export const WECHAT_MINI_PROGRAM_LOGIN_API_PATH = WECHAT_MINI_SILENT_LOGIN_API_PATH
 
+/** 路径中含 `basic-api` 时，改用该域名请求，并从 path 中去掉 `basic-api`（本地/线上一致） */
+const WECHAT_BASIC_API_PROXY_ORIGIN = 'https://miniapi.mixs.cn'
+
+const WECHAT_PENDING_BIND_TOKEN_STORAGE_KEY = 'wechat_pending_bind_token_for_login'
+/** 旧版存 openid，清除会话时一并删掉 */
 const WECHAT_PENDING_OPENID_STORAGE_KEY = 'wechat_pending_openid_for_login'
 
 export const wechatMiniLoginConfig = {
@@ -46,8 +49,6 @@ export const wechatMiniLoginConfig = {
   navigateHomeWhenPhoneLoginSuccess: true,
 
   skipSilentLoginWhenAlreadyLoggedIn: true,
-
-  phoneCredentialField: 'phone_code' as 'phone_code' | 'code' | 'mobile',
 }
 
 export type WechatGetPhoneNumberDetail = {
@@ -66,38 +67,67 @@ export function parseGetPhoneNumberEvent(
   return d
 }
 
-export function getPendingWechatOpenIdForLogin(): string {
+export function getPendingBindTokenForLogin(): string {
   if (process.env.TARO_ENV === 'h5') return ''
   try {
-    const v = Taro.getStorageSync(WECHAT_PENDING_OPENID_STORAGE_KEY)
+    const v = Taro.getStorageSync(WECHAT_PENDING_BIND_TOKEN_STORAGE_KEY)
     return typeof v === 'string' ? v : ''
   } catch {
     return ''
   }
 }
 
-export function setPendingWechatOpenIdForLogin(openid: string) {
+export function setPendingBindTokenForLogin(bindToken: string) {
   if (process.env.TARO_ENV === 'h5') return
   try {
-    Taro.setStorageSync(WECHAT_PENDING_OPENID_STORAGE_KEY, openid)
+    Taro.setStorageSync(WECHAT_PENDING_BIND_TOKEN_STORAGE_KEY, bindToken)
   } catch {
     /* ignore */
   }
 }
 
-export function clearPendingWechatOpenIdForLogin() {
+export function clearPendingBindTokenForLogin() {
   if (process.env.TARO_ENV === 'h5') return
   try {
+    Taro.removeStorageSync(WECHAT_PENDING_BIND_TOKEN_STORAGE_KEY)
     Taro.removeStorageSync(WECHAT_PENDING_OPENID_STORAGE_KEY)
   } catch {
     /* ignore */
   }
 }
 
-function encodeUrlEncodedFields(fields: Record<string, string>): string {
-  return Object.keys(fields)
-    .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(String(fields[k] ?? ''))}`)
-    .join('&')
+/** @deprecated 请使用 {@link getPendingBindTokenForLogin} */
+export function getPendingWechatOpenIdForLogin(): string {
+  return getPendingBindTokenForLogin()
+}
+
+/** @deprecated 请使用 {@link setPendingBindTokenForLogin} */
+export function setPendingWechatOpenIdForLogin(bindToken: string) {
+  setPendingBindTokenForLogin(bindToken)
+}
+
+/** @deprecated 请使用 {@link clearPendingBindTokenForLogin} */
+export function clearPendingWechatOpenIdForLogin() {
+  clearPendingBindTokenForLogin()
+}
+
+/** 去掉路径里的 `basic-api` 并合并重复 `/` */
+function stripBasicApiFromPath(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`
+  const stripped = normalized.replace(/course/g, '')
+  const collapsed = stripped.replace(/\/{2,}/g, '/')
+  return collapsed.length ? collapsed : '/'
+}
+
+/** 登录相关 JSON 请求 URL：`basic-api` → 走 {@link WECHAT_BASIC_API_PROXY_ORIGIN}，否则走 `TARO_APP_API_BASE` */
+function buildWechatAuthJsonUrl(path: string): string {
+  if (!path.includes('basic-api')) {
+    const base = getApiBaseUrl().replace(/\/$/, '')
+    if (!base) throw new Error('no_api_base')
+    return `${base}${path.startsWith('/') ? path : `/${path}`}`
+  }
+  const origin = WECHAT_BASIC_API_PROXY_ORIGIN.replace(/\/$/, '')
+  return `${origin}${stripBasicApiFromPath(path)}`
 }
 
 /** 与 Vue `request` 拦截器对 `{ code, data }` 的解包一致 */
@@ -114,17 +144,13 @@ function unwrapServicePayload(payload: unknown): unknown {
   return payload
 }
 
-async function weappPostForm(path: string, fields: Record<string, string>): Promise<unknown> {
-  const base = getApiBaseUrl().replace(/\/$/, '')
-  if (!base) {
-    throw new Error('no_api_base')
-  }
-  const body = encodeUrlEncodedFields(fields)
+async function weappPostJson(path: string, body: Record<string, string>): Promise<unknown> {
+  const url = buildWechatAuthJsonUrl(path)
   const res = await Taro.request<unknown>({
-    url: `${base}${path}`,
+    url,
     method: 'POST',
     header: {
-      'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+      'Content-Type': 'application/json',
     },
     data: body,
   })
@@ -134,51 +160,40 @@ async function weappPostForm(path: string, fields: Record<string, string>): Prom
   return unwrapServicePayload(res.data)
 }
 
-function extractOpenidFromResponse(result: unknown): string | null {
-  if (result == null || typeof result !== 'object') return null
-  const r = result as Record<string, unknown>
-  if (typeof r.openid === 'string' && r.openid.length > 0) return r.openid
-  const data = r.data
-  if (data != null && typeof data === 'object') {
-    const o = (data as Record<string, unknown>).openid
-    if (typeof o === 'string' && o.length > 0) return o
-  }
-  return null
+function strTrim(v: unknown): string {
+  if (typeof v !== 'string') return ''
+  return v.trim()
 }
 
-type SilentParse =
+type LoginStep1Parse =
   | { kind: 'session'; session: AuthSession }
-  | { kind: 'openid'; openid: string }
-  | { kind: 'none' }
-  | { kind: 'error'; reason: 'token_parse_failed' }
+  | { kind: 'need_bind_phone'; bindToken: string }
+  | { kind: 'error'; reason: 'token_parse_failed' | 'unrecognized_response' | 'no_bind_token' }
 
-function responsePayloadHasTokenString(result: unknown): boolean {
-  if (result == null || typeof result !== 'object') return false
-  const scan = (o: Record<string, unknown>): boolean => {
-    if (typeof o.token === 'string' && o.token.length > 0) return true
-    if (typeof o.access_token === 'string' && o.access_token.length > 0) return true
-    return false
+/** 解析 `POST /login`：`token` 非空则视为已登录；否则需第二步并携带 `bindToken` */
+function parseLoginStep1Response(result: unknown): LoginStep1Parse {
+  if (result == null || typeof result !== 'object') {
+    return { kind: 'error', reason: 'unrecognized_response' }
   }
   const o = result as Record<string, unknown>
-  if (scan(o)) return true
-  const d = o.data
-  if (d != null && typeof d === 'object') return scan(d as Record<string, unknown>)
-  return false
-}
+  const token = strTrim(o.token ?? o.access_token)
+  const bindToken = strTrim(o.bindToken ?? o.bind_token)
 
-function parseSilentWechatLoginBody(result: unknown): SilentParse {
-  const session = normalizeLoginResponse(result)
-  if (session) return { kind: 'session', session }
-  if (responsePayloadHasTokenString(result)) {
-    console.warn(
-      '[parseSilentWechatLoginBody] response contains token but cannot normalize session',
-      result,
-    )
+  if (token.length > 0) {
+    const session = normalizeLoginResponse(result)
+    if (session) return { kind: 'session', session }
+    const nested = o.data
+    if (nested != null && typeof nested === 'object') {
+      const session2 = normalizeLoginResponse(nested)
+      if (session2) return { kind: 'session', session: session2 }
+    }
+    console.warn('[parseLoginStep1Response] token 存在但无法解析为会话', result)
     return { kind: 'error', reason: 'token_parse_failed' }
   }
-  const openid = extractOpenidFromResponse(result)
-  if (openid) return { kind: 'openid', openid }
-  return { kind: 'none' }
+
+  if (bindToken.length > 0) return { kind: 'need_bind_phone', bindToken }
+
+  return { kind: 'error', reason: 'no_bind_token' }
 }
 
 export type WechatUserProfilePayload = {
@@ -301,7 +316,7 @@ export async function runSilentWechatLoginOnLoginPageEnter(): Promise<SilentWech
   if (!isWeapp()) return { status: 'error', reason: 'not_weapp' }
 
   if (wechatMiniLoginConfig.skipSilentLoginWhenAlreadyLoggedIn && hasAuthToken()) {
-    clearPendingWechatOpenIdForLogin()
+    clearPendingBindTokenForLogin()
     const existing = getAuthSession()
     const userInfoLoaded = existing ? await refreshUserProfileAfterLoginSession(existing) : false
     return { status: 'has_token', userInfoLoaded }
@@ -314,16 +329,13 @@ export async function runSilentWechatLoginOnLoginPageEnter(): Promise<SilentWech
       return { status: 'error', reason: 'no_code' }
     }
 
-    const type = getLoginClientType()
-    const result = await weappPostForm(WECHAT_MINI_SILENT_LOGIN_API_PATH, {
+    const result = await weappPostJson(WECHAT_MINI_SILENT_LOGIN_API_PATH, {
       code: wxRes.code,
-      type,
-      channel: '1',
     })
 
-    const parsed = parseSilentWechatLoginBody(result)
+    const parsed = parseLoginStep1Response(result)
     if (parsed.kind === 'session') {
-      clearPendingWechatOpenIdForLogin()
+      clearPendingBindTokenForLogin()
       saveAuthSession(parsed.session)
       const { userInfoLoaded } = await afterSessionEstablished(parsed.session, {
         navigateToHome: wechatMiniLoginConfig.navigateHomeWhenSilentLoginHasToken,
@@ -333,8 +345,8 @@ export async function runSilentWechatLoginOnLoginPageEnter(): Promise<SilentWech
       return { status: 'has_token', userInfoLoaded }
     }
 
-    if (parsed.kind === 'openid') {
-      setPendingWechatOpenIdForLogin(parsed.openid)
+    if (parsed.kind === 'need_bind_phone') {
+      setPendingBindTokenForLogin(parsed.bindToken)
       return { status: 'need_phone' }
     }
 
@@ -353,10 +365,10 @@ export async function completeWechatLoginWithOpenidAndPhoneFromEvent(
   e: { detail?: WechatGetPhoneNumberDetail },
   options?: { onUserProfileSuccess?: (p: WechatUserProfilePayload) => void },
 ): Promise<WechatMiniProgramLoginOutcome> {
-  const openid = getPendingWechatOpenIdForLogin()
-  if (!openid) {
-    Taro.showToast({ title: '缺少微信标识，请重新进入本页', icon: 'none' })
-    return { ok: false, reason: 'no_openid' }
+  const bindToken = getPendingBindTokenForLogin()
+  if (!bindToken) {
+    Taro.showToast({ title: '缺少绑定凭证，请重新进入本页', icon: 'none' })
+    return { ok: false, reason: 'no_bind_token' }
   }
 
   const d = parseGetPhoneNumberEvent(e)
@@ -370,24 +382,24 @@ export async function completeWechatLoginWithOpenidAndPhoneFromEvent(
     return { ok: false, reason: 'phone_denied' }
   }
 
-  let data: Record<string, string>
-  if (d.code) {
-    const key = wechatMiniLoginConfig.phoneCredentialField
-    data = { openid, [key]: d.code }
-  } else if (d.encryptedData && d.iv) {
-    Taro.showToast({
-      title: '请升级微信版本后使用手机号快捷登录',
-      icon: 'none',
-    })
-    return { ok: false, reason: 'legacy_phone_payload' }
-  } else {
+  if (!d.code) {
+    if (d.encryptedData && d.iv) {
+      Taro.showToast({
+        title: '请升级微信版本后使用手机号快捷登录',
+        icon: 'none',
+      })
+      return { ok: false, reason: 'legacy_phone_payload' }
+    }
     Taro.showToast({ title: '未返回手机号凭证', icon: 'none' })
     return { ok: false, reason: 'no_phone_payload' }
   }
 
   Taro.showLoading({ title: '登录中...', mask: true })
   try {
-    const result = await weappPostForm(WECHAT_MINI_PHONE_LOGIN_API_PATH, data)
+    const result = await weappPostJson(WECHAT_BIND_PHONE_API_PATH, {
+      phoneCode: d.code,
+      bindToken,
+    })
 
     const session = normalizeLoginResponse(result)
     if (!session) {
@@ -395,7 +407,7 @@ export async function completeWechatLoginWithOpenidAndPhoneFromEvent(
       return { ok: false, reason: 'invalid_session' }
     }
 
-    clearPendingWechatOpenIdForLogin()
+    clearPendingBindTokenForLogin()
     saveAuthSession(session)
 
     await afterSessionEstablished(session, {
