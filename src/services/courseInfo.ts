@@ -1,0 +1,191 @@
+import Taro from '@tarojs/taro'
+
+import type { OfficialLessonRow } from '@/constants/officialLessons'
+import { getAuthRequestHeaders } from '@/utils/authToken'
+
+const COURSE_INFO_PATH = '/v1/course/courseInfo'
+
+function apiBase(): string {
+  return (process.env.TARO_APP_API_BASE ?? '').replace(/\/$/, '')
+}
+
+function str(v: unknown): string {
+  return v == null ? '' : String(v)
+}
+
+function num(v: unknown): number {
+  const n = Number(v)
+  return Number.isFinite(n) ? n : 0
+}
+
+/**
+ * 课程详情 `GET /v1/course/courseInfo`，query：`course_id`
+ */
+export async function fetchCourseCourseInfo(courseId: string | number) {
+  const base = apiBase()
+  if (!base) {
+    return Promise.reject(new Error('未配置 TARO_APP_API_BASE'))
+  }
+  return Taro.request<unknown>({
+    url: `${base}${COURSE_INFO_PATH}`,
+    method: 'GET',
+    data: { course_id: courseId },
+    header: {
+      ...getAuthRequestHeaders(),
+    },
+  })
+}
+
+/** 从响应中取出课程对象（兼容 `data` / `data.data`） */
+export function pickCourseInfoObject(resData: unknown): Record<string, unknown> | null {
+  const d = resData as Record<string, unknown> | null | undefined
+  if (!d || typeof d !== 'object') return null
+  const inner = d.data
+  if (inner == null || typeof inner !== 'object' || Array.isArray(inner)) return null
+  const o = inner as Record<string, unknown>
+  const nested = o.data
+  if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+    return nested as Record<string, unknown>
+  }
+  return o
+}
+
+/** 顶栏轮播：与后端约定顺序 `header_cover` → `cover` → `remark_cover` */
+export function pickCourseDetailBannerUrls(info: Record<string, unknown>): string[] {
+  const ordered: string[] = []
+  const add = (u: unknown) => {
+    const s = str(u).trim()
+    if (s) ordered.push(s)
+  }
+  add(info.header_cover)
+  add(info.cover)
+  add(info.remark_cover)
+
+  const fromArray = (arr: unknown) => {
+    if (!Array.isArray(arr)) return
+    for (const x of arr) {
+      if (typeof x === 'string') add(x)
+      else if (x && typeof x === 'object') {
+        const r = x as Record<string, unknown>
+        add(r.url ?? r.src ?? r.thumb_url ?? r.image)
+      }
+    }
+  }
+  fromArray(info.images)
+  fromArray(info.banners)
+  fromArray(info.banner_list)
+  fromArray(info.carousel)
+  add(info.thumb_url)
+
+  return [...new Set(ordered)]
+}
+
+function formatDurationClock(totalSec: number): string {
+  if (!Number.isFinite(totalSec) || totalSec <= 0) return ''
+  const m = Math.floor(totalSec / 60)
+  const s = Math.floor(totalSec % 60)
+  return `${m}:${String(s).padStart(2, '0')}`
+}
+
+/** 目录行 meta：时长 + 课程维度「已购买/未购买」（不再用章节 is_free 的免费/付费） */
+function formatChapterMeta(durationSec: unknown, isPurchased: boolean, studyStatus: unknown): string {
+  const parts: string[] = []
+  const clock = formatDurationClock(num(durationSec))
+  if (clock) parts.push(`录播·${clock}`)
+  else parts.push('录播')
+  parts.push(isPurchased ? '已购买' : '未购买')
+  const st = num(studyStatus)
+  if (st === 0) parts.push('未开始')
+  return parts.join('·')
+}
+
+/** `chapter_info` → 详情/播放目录用行（`hlsVideoUrl` 优先 HLS） */
+export function parseChapterInfoToLessonRows(
+  chapterInfo: unknown,
+  isPurchased: boolean,
+): OfficialLessonRow[] {
+  if (!Array.isArray(chapterInfo)) return []
+  const out: OfficialLessonRow[] = []
+  let episode = 0
+  for (const raw of chapterInfo) {
+    if (!raw || typeof raw !== 'object') continue
+    const ch = raw as Record<string, unknown>
+    const videos = ch.chapter_video_info
+    if (!Array.isArray(videos) || videos.length === 0) continue
+    const v0 = videos[0] as Record<string, unknown>
+    const id = str(v0.id)
+    if (!id) continue
+    episode += 1
+    const title = str(ch.title)
+    const hls =
+      str(v0.hls_video_url) || str(v0.vod_video_url) || str(v0.video_url) || undefined
+    const catalogLine = title
+    const meta = formatChapterMeta(v0.duration, isPurchased, v0.study_status)
+    out.push({
+      id,
+      episode,
+      title,
+      meta,
+      catalogLine,
+      hlsVideoUrl: hls,
+    })
+  }
+  return out
+}
+
+export type CourseDetailViewModel = {
+  title: string
+  remark: string
+  description: string
+  remarkCoverUrl: string
+  classStartTime: string
+  /** 接口 `is_purchased === 1` 为已购买 */
+  isPurchased: boolean
+  /** 售价（含 0，与接口 `sale_price` 一致） */
+  salePrice: number
+  /** 原价/划线价（含 0，与接口 `price` 一致） */
+  listPrice: number
+  metaLine: string
+  bannerUrls: string[]
+  chapters: OfficialLessonRow[]
+}
+
+export function courseInfoToViewModel(info: Record<string, unknown>): CourseDetailViewModel {
+  const title = str(info.title) || str(info.course_name) || str(info.name)
+  const remark = str(info.remark)
+  const description = str(info.description)
+  const remarkCoverUrl = str(info.remark_cover)
+  const classStartTime = str(info.class_start_time)
+
+  const saleP = num(info.sale_price)
+  const listP = num(info.price)
+  const salePrice = saleP
+  const listPrice = listP
+
+  const preset = str(info.stats_line ?? info.statistics_desc ?? info.sub_title)
+  const parts: string[] = []
+  if (preset) {
+    parts.push(preset)
+  } else {
+    const c = num(info.concerned_total)
+    const h = num(info.heat_total)
+    if (c > 0) parts.push(`${c}人感兴趣`)
+    if (h > 0) parts.push(`${h}热度`)
+  }
+  const metaLine = parts.join(' · ')
+  const isPurchased = num(info.is_purchased) === 1
+
+  return {
+    title,
+    remark,
+    description,
+    remarkCoverUrl,
+    classStartTime,
+    isPurchased,
+    salePrice,
+    listPrice,
+    metaLine,
+    bannerUrls: pickCourseDetailBannerUrls(info),
+    chapters: parseChapterInfoToLessonRows(info.chapter_info, isPurchased),
+  }
+}

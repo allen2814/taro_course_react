@@ -122,27 +122,118 @@ export function mapRowToListCourseItem(row: Record<string, unknown>): {
     str(row.id) ||
     str(row.courseId) ||
     str(row.course_id) ||
-    str(row.uuid) ||
-    Math.random().toString(36).slice(2)
+    str(row.uuid)
   const title =
     str(row.title) ||
     str(row.courseName) ||
     str(row.course_name) ||
-    str(row.name) ||
-    '课程'
+    str(row.name)
   const startTime =
+    str(row.class_start_time) ||
     str(row.startTime) ||
     str(row.start_time) ||
     str(row.saleStartTime) ||
     str(row.openTime) ||
-    str(row.beginTime) ||
-    '开课时间待定'
+    str(row.beginTime)
   const intro =
+    str(row.remark) ||
     str(row.intro) ||
     str(row.description) ||
     str(row.subtitle) ||
-    str(row.summary) ||
-    '课程简介'
+    str(row.summary)
   const price = num(row.price ?? row.salePrice ?? row.sale_price ?? row.amount ?? row.payPrice ?? 0)
   return { id, title, startTime, intro, price }
+}
+
+/** 首页 `/v1/course/courseList` 嵌套结构：`data.rec_album_result` + `data.course_group_result` */
+export type RecAlbumResultItem = {
+  id: number
+  album_id: number
+  thumb_url: string
+  description?: string
+}
+
+export type CourseGroupResultItem = {
+  group_id: number
+  group_title: string
+  group_remark: string
+  course_result: Record<string, unknown>[] | null
+}
+
+/**
+ * 解析分页里的业务对象（兼容 `data` 直接为数组的旧结构）。
+ * 期望形态：`{ page, data: { rec_album_result, course_group_result } }`
+ */
+export function parseCourseListFeaturedPayload(resData: unknown): {
+  recAlbumResult: RecAlbumResultItem[]
+  courseGroups: CourseGroupResultItem[]
+} {
+  const empty = { recAlbumResult: [] as RecAlbumResultItem[], courseGroups: [] as CourseGroupResultItem[] }
+  const root = resData as Record<string, unknown> | null | undefined
+  if (!root || typeof root !== 'object') return empty
+
+  const tryPayload = (o: Record<string, unknown>) => {
+    const albums = o.rec_album_result
+    const groups = o.course_group_result
+    const recAlbumResult = Array.isArray(albums)
+      ? (albums as Record<string, unknown>[]).map((a) => ({
+          id: num(a.id),
+          album_id: num(a.album_id),
+          thumb_url: str(a.thumb_url),
+          description: str(a.description),
+        }))
+      : []
+    const courseGroups = Array.isArray(groups)
+      ? (groups as Record<string, unknown>[]).map((g) => ({
+          group_id: num(g.group_id),
+          group_title: str(g.group_title),
+          group_remark: str(g.group_remark),
+          course_result: Array.isArray(g.course_result)
+            ? (g.course_result as Record<string, unknown>[])
+            : g.course_result == null
+              ? null
+              : [],
+        }))
+      : []
+    return { recAlbumResult, courseGroups }
+  }
+
+  const inner = root.data
+  if (inner && typeof inner === 'object' && !Array.isArray(inner)) {
+    const payload = inner as Record<string, unknown>
+    const nested = payload.data
+    if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+      const got = tryPayload(nested as Record<string, unknown>)
+      if (got.recAlbumResult.length || got.courseGroups.length) return got
+    }
+    const got = tryPayload(payload)
+    if (got.recAlbumResult.length || got.courseGroups.length) return got
+  }
+
+  return empty
+}
+
+/** 分组内课程行 → 列表卡片（含封面、金额展示策略） */
+export function mapCourseResultRowToCard(row: Record<string, unknown>): {
+  id: string
+  title: string
+  startTime: string
+  intro: string
+  price: number
+  coverSrc: string
+} {
+  const base = mapRowToListCourseItem(row)
+  const coverSrc = str(row.cover) || str(row.cover_url) || str(row.thumb_url)
+  const salePrice = num(row.sale_price)
+  const listPrice = num(row.price)
+  /** 列表主价：优先非零售价，否则取标价（含双 0 时展示 0） */
+  const price = salePrice > 0 ? salePrice : listPrice > 0 ? listPrice : salePrice
+  return {
+    id: base.id,
+    title: base.title,
+    startTime: base.startTime,
+    intro: base.intro,
+    price,
+    coverSrc,
+  }
 }

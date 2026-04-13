@@ -15,12 +15,13 @@ import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
 import {
   getOfficialLessonById,
   LESSON_DEMO_VIDEO_SRC,
-  OFFICIAL_LESSON_TOTAL,
   OFFICIAL_LESSONS,
+  type OfficialLessonRow,
 } from '@/constants/officialLessons'
+import { getCourseDetailSession, getLessonPlaybackDraft } from '@/utils/courseDetailSession'
+import { navigateToWechatLogin } from '@/utils/navigateWechatLogin'
 
 const ORANGE = '#ff5730'
-const COURSE_TITLE = '课程名课程名课程名'
 
 const VIDEO_ID = 'lessonPlayMainVideo'
 /** 全屏 cover-view 内进度条，用于 SelectorQuery */
@@ -122,7 +123,11 @@ function CoverShrinkIcon() {
 }
 
 export default function LessonPlayPage() {
-  const [activeLessonId, setActiveLessonId] = useState(() => OFFICIAL_LESSONS[0]?.id ?? 'l1')
+  const [activeLessonId, setActiveLessonId] = useState(() => {
+    const raw = getCurrentInstance()?.router?.params?.id
+    if (raw) return decodeURIComponent(raw)
+    return OFFICIAL_LESSONS[0]?.id ?? 'l1'
+  })
   const [duration, setDuration] = useState(0)
   const [currentTime, setCurrentTime] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -150,12 +155,43 @@ export default function LessonPlayPage() {
     })
   }, [])
 
-  useEffect(() => {
-    const raw = getCurrentInstance()?.router?.params?.id
-    if (!raw) return
-    const id = decodeURIComponent(raw)
-    if (getOfficialLessonById(id)) setActiveLessonId(id)
+  const courseIdParam = useMemo(() => {
+    const raw = getCurrentInstance()?.router?.params?.courseId
+    return raw ? decodeURIComponent(raw) : ''
   }, [])
+
+  const playbackDraft = useMemo(() => {
+    if (!courseIdParam) return null
+    return getLessonPlaybackDraft(courseIdParam, activeLessonId)
+  }, [courseIdParam, activeLessonId])
+
+  const videoSrc = useMemo(
+    () => playbackDraft?.hlsVideoUrl || LESSON_DEMO_VIDEO_SRC,
+    [playbackDraft],
+  )
+
+  const catalogRows = useMemo(() => {
+    if (courseIdParam) {
+      const s = getCourseDetailSession(courseIdParam)
+      if (s?.catalog?.length) return s.catalog
+    }
+    return OFFICIAL_LESSONS.map((row) => ({ id: row.id, catalogLine: row.catalogLine }))
+  }, [courseIdParam])
+
+  const courseListTitle = useMemo(() => {
+    if (courseIdParam) {
+      const s = getCourseDetailSession(courseIdParam)
+      if (s?.title) return s.title
+    }
+    return '课程'
+  }, [courseIdParam])
+
+  /** 无 courseId 时为演示进播放页，不拦截；有 courseId 时以详情内存会话为准，未命中会话视为未购买 */
+  const isCoursePurchased = useMemo(() => {
+    if (!courseIdParam) return true
+    const s = getCourseDetailSession(courseIdParam)
+    return s?.isPurchased === true
+  }, [courseIdParam])
 
   useEffect(() => {
     setCurrentTime(0)
@@ -170,10 +206,21 @@ export default function LessonPlayPage() {
     bindVideoContext()
   }, [activeLessonId, bindVideoContext])
 
-  const currentLesson = useMemo(
-    () => getOfficialLessonById(activeLessonId) ?? OFFICIAL_LESSONS[0],
-    [activeLessonId],
-  )
+  const currentLesson = useMemo((): OfficialLessonRow => {
+    const from = getOfficialLessonById(activeLessonId)
+    if (from) return from
+    if (playbackDraft) {
+      return {
+        id: activeLessonId,
+        episode: 1,
+        title: playbackDraft.title,
+        meta: '',
+        catalogLine: playbackDraft.title,
+        hlsVideoUrl: playbackDraft.hlsVideoUrl,
+      }
+    }
+    return OFFICIAL_LESSONS[0]
+  }, [activeLessonId, playbackDraft])
 
   const sliderMax = duration > 0 ? duration : 1
   const sliderValue = sliderDragging ? seekPreview : currentTime
@@ -316,8 +363,8 @@ export default function LessonPlayPage() {
               id={VIDEO_ID}
               key={activeLessonId}
               className='block h-full w-full'
-              src={LESSON_DEMO_VIDEO_SRC}
-              title={COURSE_TITLE}
+              src={videoSrc}
+              title={currentLesson.title}
               direction={90}
               enableAutoRotation
               controls={false}
@@ -685,17 +732,17 @@ export default function LessonPlayPage() {
 
           <View className='mt-[16px] box-border flex w-full flex-row items-start justify-between gap-[12px]'>
             <Text className='min-w-0 flex-1 text-[18px] font-bold leading-snug text-[#2c2c3c]'>
-              {COURSE_TITLE}
+              {courseListTitle}
             </Text>
             <Text className='shrink-0 text-[15px] font-normal leading-none text-[#a6a7af]'>
-              共{OFFICIAL_LESSON_TOTAL}节
+              共{catalogRows.length}节
             </Text>
           </View>
 
           <Text className='mt-[12px] block text-[15px] font-bold leading-none text-[#2c2c3c]'>目录</Text>
 
           <View className='mt-[16px] box-border flex w-full flex-col gap-[12px]'>
-            {OFFICIAL_LESSONS.map((row) => {
+            {catalogRows.map((row) => {
               const active = row.id === activeLessonId
               return (
                 <View
@@ -703,7 +750,21 @@ export default function LessonPlayPage() {
                   className={`box-border w-full rounded-[8px] border border-solid p-[16px] ${
                     active ? 'border-[#ff5730]' : 'border-[#E4E8EB]'
                   }`}
-                  onClick={() => setActiveLessonId(row.id)}
+                  onClick={() => {
+                    if (!isCoursePurchased) {
+                      void Taro.showModal({
+                        title: '提示',
+                        content: '您尚未购买该课程，是否前往购买？',
+                        confirmText: '去购买',
+                        cancelText: '取消',
+                        success: (res) => {
+                          if (res.confirm) void navigateToWechatLogin()
+                        },
+                      })
+                      return
+                    }
+                    setActiveLessonId(row.id)
+                  }}
                 >
                   <Text
                     className={`block text-[15px] font-normal leading-snug ${

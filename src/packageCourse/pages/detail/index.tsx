@@ -1,10 +1,20 @@
 import { Image, ScrollView, Text, View } from '@tarojs/components'
 import { Swiper, SwiperItem } from '@nutui/nutui-react-taro'
-import { useState } from 'react'
+import Taro, { getCurrentInstance } from '@tarojs/taro'
+import { useEffect, useState } from 'react'
 
 import { OfficialLessonList } from '@/components/OfficialLessonList/OfficialLessonList'
-import { BANNER_SLIDES, SWIPER_H } from '@/constants/courseBanner'
+import { CourseDetailSkeleton } from '@/components/PageSkeleton/PageSkeleton'
+import { SWIPER_H } from '@/constants/courseBanner'
 import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
+import { getApiBaseUrl } from '@/config/apiBase'
+import {
+  courseInfoToViewModel,
+  fetchCourseCourseInfo,
+  pickCourseInfoObject,
+  type CourseDetailViewModel,
+} from '@/services/courseInfo'
+import { setCourseDetailSession, type CourseDetailLessonDraft } from '@/utils/courseDetailSession'
 import { navigateToWechatLogin } from '@/utils/navigateWechatLogin'
 
 const INDEX_BG_SRC = INDEX_PAGE_IMAGES.bg
@@ -12,7 +22,71 @@ const INDEX_BG_SRC = INDEX_PAGE_IMAGES.bg
 const DETAIL_TABS = ['简介', '目录'] as const
 
 export default function CourseDetailPage() {
+  const [courseIdRoute] = useState(() => getCurrentInstance()?.router?.params?.id ?? '')
   const [activeTab, setActiveTab] = useState<0 | 1>(1)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | undefined>()
+  const [vm, setVm] = useState<CourseDetailViewModel | null>(null)
+
+  useEffect(() => {
+    const courseId = getCurrentInstance()?.router?.params?.id ?? ''
+    if (!courseId) {
+      setLoading(false)
+      setLoadError('缺少课程参数')
+      return
+    }
+    const base = getApiBaseUrl()
+    if (!base) {
+      setLoading(false)
+      setLoadError(
+        '未配置接口地址：请在 .env.development 中设置 TARO_APP_API_BASE（无尾斜杠），保存后重新编译。',
+      )
+      return
+    }
+    setLoading(true)
+    setLoadError(undefined)
+    void (async () => {
+      try {
+        const res = await fetchCourseCourseInfo(courseId)
+        if (res.statusCode && res.statusCode !== 200) {
+          throw new Error(`请求失败 ${res.statusCode}`)
+        }
+        const raw = pickCourseInfoObject(res.data)
+        if (!raw || typeof raw !== 'object') {
+          throw new Error('暂无课程数据')
+        }
+        const next = courseInfoToViewModel(raw)
+        setVm(next)
+        if (next.title) {
+          void Taro.setNavigationBarTitle({ title: next.title })
+        }
+      } catch (e) {
+        setVm(null)
+        setLoadError(e instanceof Error ? e.message : '网络异常')
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [])
+
+  useEffect(() => {
+    if (!vm || !courseIdRoute) return
+    const lessonDrafts: Record<string, CourseDetailLessonDraft> = {}
+    for (const row of vm.chapters) {
+      if (row.hlsVideoUrl) {
+        lessonDrafts[row.id] = { title: row.title, hlsVideoUrl: row.hlsVideoUrl }
+      }
+    }
+    setCourseDetailSession({
+      courseId: courseIdRoute,
+      title: vm.title,
+      isPurchased: vm.isPurchased,
+      catalog: vm.chapters.map((r) => ({ id: r.id, catalogLine: r.catalogLine })),
+      lessonDrafts,
+    })
+  }, [vm, courseIdRoute])
+
+  const bannerUrls = vm?.bannerUrls ?? []
 
   return (
     <View className='relative box-border flex h-screen w-full flex-col overflow-hidden bg-white'>
@@ -27,84 +101,131 @@ export default function CourseDetailPage() {
         className='relative z-10 box-border min-h-0 w-full flex-1'
       >
         <View className='box-border w-full px-[16px] pb-[110px] pt-[20px]'>
-          <View className='box-border aspect-[49/20] w-full overflow-hidden rounded-[6px]'>
-            <Swiper
-              height={SWIPER_H}
-              autoPlay
-              loop
-              indicator={false}
-              className='overflow-hidden rounded-[6px]'
-            >
-              {BANNER_SLIDES.map((item) => (
-                <SwiperItem key={item.key}>
-                  <View
-                    className='box-border flex h-full w-full flex-col items-center justify-center'
-                    style={{
-                      background: `linear-gradient(135deg, ${item.from}, ${item.to})`,
-                    }}
+          {loading ? <CourseDetailSkeleton /> : null}
+          {loadError ? (
+            <Text className='text-[14px] leading-relaxed text-[#ff5730]'>{loadError}</Text>
+          ) : null}
+
+          {!loading && !loadError && vm ? (
+            <>
+              {bannerUrls.length > 0 ? (
+                <View className='mt-[16px] box-border aspect-[49/20] w-full overflow-hidden rounded-[6px]'>
+                  <Swiper
+                    height={SWIPER_H}
+                    autoPlay={bannerUrls.length > 1}
+                    loop={bannerUrls.length > 1}
+                    indicator={false}
+                    className='overflow-hidden rounded-[6px]'
                   >
-                    <Text className='text-[16px] font-medium text-white'>轮播 {item.key}</Text>
-                  </View>
-                </SwiperItem>
-              ))}
-            </Swiper>
-          </View>
+                    {bannerUrls.map((src, i) => (
+                      <SwiperItem key={`${src}-${i}`}>
+                        <View className='box-border h-full w-full overflow-hidden'>
+                          <Image className='block h-full w-full' src={src} mode='aspectFill' />
+                        </View>
+                      </SwiperItem>
+                    ))}
+                  </Swiper>
+                </View>
+              ) : null}
 
-          <View className='mt-[16px] box-border w-full'>
-            <View className='box-border flex flex-row flex-wrap items-baseline'>
-              <Text className='text-[21px] font-bold leading-none text-[#ff5730]'>¥ 199</Text>
-              <View className='ml-[10px] box-border flex flex-row items-baseline'>
-                <Text className='text-[13px] font-normal leading-none text-[#a6a7af] line-through'>￥</Text>
-                <Text className='text-[15px] font-normal leading-none text-[#a6a7af] line-through'>230</Text>
-              </View>
-            </View>
-            <Text className='mt-[4px] block text-[13px] font-normal leading-normal text-[#a6a7af]'>
-              999人感兴趣·1314热度
-            </Text>
-          </View>
-
-          <Text className='mt-[12px] block text-[17px] font-medium leading-normal text-[#2c2c3c]'>兔U训练营</Text>
-
-          <View className='mt-[32px] box-border w-full'>
-            <View className='box-border flex w-full flex-row justify-center gap-[60px]'>
-              {DETAIL_TABS.map((label, index) => {
-                const active = activeTab === index
-                return (
-                  <View
-                    key={label}
-                    className='box-border flex shrink-0 flex-col items-center'
-                    onClick={() => setActiveTab(index as 0 | 1)}
-                  >
-                    <Text
-                      className={
-                        active
-                          ? 'text-[17px] font-bold leading-none text-[#2c2c3c]'
-                          : 'text-[17px] font-normal leading-none text-[#a6a7af]'
-                      }
-                    >
-                      {label}
+              <View className='mt-[16px] box-border w-full'>
+                <View className='box-border flex flex-row flex-wrap items-baseline'>
+                  <Text className='text-[21px] font-bold leading-none text-[#ff5730]'>¥ {vm.salePrice}</Text>
+                  <View className='ml-[10px] box-border flex flex-row items-baseline'>
+                    <Text className='text-[13px] font-normal leading-none text-[#a6a7af] line-through'>￥</Text>
+                    <Text className='text-[15px] font-normal leading-none text-[#a6a7af] line-through'>
+                      {vm.listPrice}
                     </Text>
-                    <View
-                      className={`mt-[6px] h-[3px] w-[24px] shrink-0 rounded-[6px] ${
-                        active ? 'bg-[#FF5730]' : 'bg-transparent'
-                      }`}
-                    />
                   </View>
-                )
-              })}
-            </View>
-            <View className='-mx-[16px] mt-[10px] box-border h-px w-[calc(100%+32px)] bg-[#E4E8EB]' />
-          </View>
+                </View>
+                {vm.metaLine ? (
+                  <Text className='mt-[4px] block text-[13px] font-normal leading-normal text-[#a6a7af]'>
+                    {vm.metaLine}
+                  </Text>
+                ) : null}
+              </View>
 
-          <View className='mt-[15px] box-border w-full'>
-            {activeTab === 0 ? (
-              <Text className='text-[15px] font-normal leading-relaxed text-[#2c2c3c]'>
-                课程简介占位：接入接口后展示图文详情。
-              </Text>
-            ) : (
-              <OfficialLessonList />
-            )}
-          </View>
+              {vm.title ? (
+                <Text className='mt-[12px] block text-[17px] font-medium leading-normal text-[#2c2c3c]'>
+                  {vm.title}
+                </Text>
+              ) : null}
+
+              <View className='mt-[32px] box-border w-full'>
+                <View className='box-border flex w-full flex-row justify-center gap-[60px]'>
+                  {DETAIL_TABS.map((label, index) => {
+                    const active = activeTab === index
+                    return (
+                      <View
+                        key={label}
+                        className='box-border flex shrink-0 flex-col items-center'
+                        onClick={() => setActiveTab(index as 0 | 1)}
+                      >
+                        <Text
+                          className={
+                            active
+                              ? 'text-[17px] font-bold leading-none text-[#2c2c3c]'
+                              : 'text-[17px] font-normal leading-none text-[#a6a7af]'
+                          }
+                        >
+                          {label}
+                        </Text>
+                        <View
+                          className={`mt-[6px] h-[3px] w-[24px] shrink-0 rounded-[6px] ${
+                            active ? 'bg-[#FF5730]' : 'bg-transparent'
+                          }`}
+                        />
+                      </View>
+                    )
+                  })}
+                </View>
+                <View className='-mx-[16px] mt-[10px] box-border h-px w-[calc(100%+32px)] bg-[#E4E8EB]' />
+              </View>
+
+              <View className='mt-[15px] box-border w-full'>
+                {activeTab === 0 ? (
+                  <>
+                    {vm.classStartTime ? (
+                      <Text className='text-[14px] font-normal leading-relaxed text-[#74788a]'>
+                        开课时间 {vm.classStartTime}
+                      </Text>
+                    ) : null}
+                    {vm.remark ? (
+                      <Text
+                        className={`text-[15px] font-normal leading-relaxed text-[#2c2c3c] ${
+                          vm.classStartTime ? 'mt-[10px]' : ''
+                        }`}
+                      >
+                        {vm.remark}
+                      </Text>
+                    ) : null}
+                    {vm.description ? (
+                      <Text
+                        className={`text-[15px] font-normal leading-relaxed text-[#2c2c3c] ${
+                          vm.classStartTime || vm.remark ? 'mt-[10px]' : ''
+                        }`}
+                      >
+                        {vm.description}
+                      </Text>
+                    ) : null}
+                    {vm.remarkCoverUrl ? (
+                      <Image
+                        className={`block w-full rounded-[6px] ${vm.remark || vm.description || vm.classStartTime ? 'mt-[12px]' : ''}`}
+                        src={vm.remarkCoverUrl}
+                        mode='widthFix'
+                      />
+                    ) : null}
+                  </>
+                ) : (
+                  <OfficialLessonList
+                    lessons={vm.chapters.length > 0 ? vm.chapters : undefined}
+                    courseId={vm.chapters.length > 0 ? courseIdRoute : undefined}
+                    isPurchased={vm.chapters.length > 0 ? vm.isPurchased : undefined}
+                  />
+                )}
+              </View>
+            </>
+          ) : null}
         </View>
       </ScrollView>
 

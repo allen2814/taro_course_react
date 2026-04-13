@@ -7,6 +7,8 @@ export type OfficialLessonRow = {
   meta: string
   /** 播放页目录：第N课 | 标题 */
   catalogLine: string
+  /** 接口 `chapter_info` 课时：播放地址由详情页写入 `courseDetailSession` 供播放页读取 */
+  hlsVideoUrl?: string
 }
 
 /** 与「共 N 节」展示一致 */

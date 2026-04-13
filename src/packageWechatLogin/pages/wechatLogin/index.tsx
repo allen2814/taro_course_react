@@ -1,9 +1,18 @@
-import { Image, ScrollView, Text, View } from '@tarojs/components'
+import { Button, Image, ScrollView, Text, View } from '@tarojs/components'
+import { useDidShow } from '@tarojs/plugin-framework-react/dist/runtime'
 import Taro from '@tarojs/taro'
 import { useCallback, useMemo, useState } from 'react'
 
 import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
 import { navigateToAgreementWebView } from '@/utils/agreementWebView'
+import { LoginSilentSkeleton } from '@/components/PageSkeleton/PageSkeleton'
+import { isWechatMiniProgramRuntime } from '@/utils/loginEntryPath'
+import {
+  completeWechatLoginWithOpenidAndPhoneFromEvent,
+  runSilentWechatLoginOnLoginPageEnter,
+  wechatMiniLoginConfig,
+  type WechatGetPhoneNumberDetail,
+} from '@/utils/wechatMiniProgramLoginFlow'
 
 import './index.css'
 
@@ -27,12 +36,44 @@ const AGREEMENT_TITLES: Record<AgreementId, string> = {
 }
 
 export default function WechatLoginPage() {
-  const [phase, setPhase] = useState<Phase>('need_phone')
-  const [errorHint] = useState('网络异常，请稍后重试')
+  const showWechatLoginButton = useMemo(() => isWechatMiniProgramRuntime(), [])
+  const [phase, setPhase] = useState<Phase>(() => (showWechatLoginButton ? 'loading' : 'need_phone'))
+  const [errorHint, setErrorHint] = useState('网络异常，请稍后重试')
   const [agreed, setAgreed] = useState(false)
   const [showAgreeConfirm, setShowAgreeConfirm] = useState(false)
 
-  const showWechatLoginButton = useMemo(() => Taro.getEnv() === Taro.ENV_TYPE.WEAPP, [])
+  const applySilentResult = useCallback(() => {
+    void runSilentWechatLoginOnLoginPageEnter().then((r) => {
+      if (r.status === 'has_token') {
+        setPhase('has_token')
+      } else if (r.status === 'need_phone') {
+        setPhase('need_phone')
+        setAgreed(false)
+      } else {
+        setPhase('error')
+        const map: Record<string, string> = {
+          no_code: '获取微信凭证失败',
+          unrecognized_response: '服务返回异常，请稍后重试',
+          token_parse_failed:
+            '已返回登录凭证但缺少用户标识，请联系后端对齐 user_id/id 等字段或 JWT 声明',
+          request_error: '网络异常，请稍后重试',
+          not_weapp: '请在微信小程序中使用',
+        }
+        setErrorHint(map[r.reason] ?? '请稍后重试')
+      }
+    })
+  }, [])
+
+  useDidShow(() => {
+    if (!isWechatMiniProgramRuntime()) return
+    setPhase('loading')
+    applySilentResult()
+  })
+
+  const retrySilent = useCallback(() => {
+    setPhase('loading')
+    applySilentResult()
+  }, [applySilentResult])
 
   const goHome = useCallback(() => {
     void Taro.switchTab({ url: '/pages/index/index' })
@@ -68,10 +109,7 @@ export default function WechatLoginPage() {
   }, [])
 
   const onMainWxLoginButtonTap = useCallback(() => {
-    if (agreed) {
-      void Taro.showToast({ title: '演示：未接入登录接口', icon: 'none' })
-      return
-    }
+    if (agreed) return
     setShowAgreeConfirm(true)
     void Taro.showToast({ title: '请先阅读并同意协议', icon: 'none', duration: 1500 })
   }, [agreed])
@@ -80,15 +118,18 @@ export default function WechatLoginPage() {
     setShowAgreeConfirm(false)
   }, [])
 
-  const onPopupAgree = useCallback(() => {
+  const onPopupAgreeGetPhoneNumber = useCallback((e: { detail?: WechatGetPhoneNumberDetail }) => {
     setAgreed(true)
     setShowAgreeConfirm(false)
-    void Taro.showToast({ title: '演示：未接入登录接口', icon: 'none' })
+    void completeWechatLoginWithOpenidAndPhoneFromEvent(e)
   }, [])
 
-  const retrySilent = useCallback(() => {
-    setPhase('loading')
-    setTimeout(() => setPhase('need_phone'), 400)
+  const onGetPhoneNumber = useCallback((e: { detail?: WechatGetPhoneNumberDetail }) => {
+    void completeWechatLoginWithOpenidAndPhoneFromEvent(e)
+  }, [])
+
+  const onAgreePrivacyAuthorization = useCallback(() => {
+    /* 与 Vue 项目一致：隐私授权回调占位 */
   }, [])
 
   return (
@@ -106,10 +147,8 @@ export default function WechatLoginPage() {
             {showWechatLoginButton ? (
               <View className='wechat-login-actions flex min-h-[200px] flex-1 flex-col items-center justify-center'>
                 {phase === 'loading' ? (
-                  <View className='flex flex-col items-center gap-2 px-6'>
-                    <Text className='text-[14px]' style={{ color: '#74788a' }}>
-                      正在验证登录状态…
-                    </Text>
+                  <View className='flex min-h-[120px] w-full flex-col items-center justify-center'>
+                    <LoginSilentSkeleton />
                   </View>
                 ) : null}
 
@@ -118,12 +157,14 @@ export default function WechatLoginPage() {
                     <Text className='text-center text-[14px]' style={{ color: '#74788a' }}>
                       已登录
                     </Text>
-                    <View
-                      className='box-border flex h-[41px] w-[334px] items-center justify-center rounded-[20.5px] bg-[#FF5730]'
-                      onClick={goHome}
-                    >
-                      <Text className='text-[17px] font-bold leading-none text-white'>进入首页</Text>
-                    </View>
+                    {!wechatMiniLoginConfig.navigateHomeWhenSilentLoginHasToken ? (
+                      <View
+                        className='box-border flex h-[41px] w-[334px] items-center justify-center rounded-[20.5px] bg-[#FF5730]'
+                        onClick={goHome}
+                      >
+                        <Text className='text-[17px] font-bold leading-none text-white'>进入首页</Text>
+                      </View>
+                    ) : null}
                   </View>
                 ) : null}
 
@@ -135,12 +176,17 @@ export default function WechatLoginPage() {
                     >
                       请完成手机号授权以完成注册/登录
                     </Text>
-                    <View
-                      className='box-border flex h-[41px] w-[334px] items-center justify-center rounded-[20.5px] bg-[#FF5730]'
+                    <Button
+                      plain
+                      hoverClass='wechat-login-btn-hover'
+                      className='wechat-login-primary-btn'
+                      openType={agreed ? wechatMiniLoginConfig.getPhoneNumberButtonOpenType : undefined}
                       onClick={onMainWxLoginButtonTap}
+                      onGetPhoneNumber={onGetPhoneNumber}
+                      onAgreePrivacyAuthorization={onAgreePrivacyAuthorization}
                     >
-                      <Text className='text-[17px] font-bold leading-none text-white'>微信登录</Text>
-                    </View>
+                      微信登录
+                    </Button>
                     <View
                       className='mt-[12px] box-border flex h-[41px] w-[334px] items-center justify-center rounded-[20.5px] border border-solid border-[#E4E8EB] bg-white'
                       onClick={cancelLogin}
@@ -214,6 +260,14 @@ export default function WechatLoginPage() {
                   </Text>
                 </View>
                 <View className='login-agreement-last inline-flex flex-wrap items-center gap-x-0.5 gap-y-1'>
+                  <View onClick={(e) => onAgreementClick('renew', e)}>
+                    <Text
+                      className='login-agreement-link shrink-0 text-[13px] font-normal leading-[19.5px]'
+                      style={{ color: '#ff5730' }}
+                    >
+                      《自动续费服务法则》
+                    </Text>
+                  </View>
                   <Text
                     className='login-agreement-label text-[13px] font-normal leading-[19.5px]'
                     style={{ color: '#A6A7AF' }}
@@ -254,12 +308,16 @@ export default function WechatLoginPage() {
           >
             <Text className='mb-5 block text-center text-[16px] font-medium text-[#333]'>是否同意协议？</Text>
             <View className='flex items-center justify-center gap-3'>
-              <View
-                className='box-border flex items-center justify-center rounded-lg bg-[#fe9480] px-4 py-1.5'
-                onClick={onPopupAgree}
+              <Button
+                plain
+                hoverClass='wechat-login-btn-hover'
+                className='agree-popup-ok-btn'
+                openType={wechatMiniLoginConfig.getPhoneNumberButtonOpenType}
+                onGetPhoneNumber={onPopupAgreeGetPhoneNumber}
+                onAgreePrivacyAuthorization={onAgreePrivacyAuthorization}
               >
-                <Text className='text-[14px] font-normal leading-snug text-white'>同意</Text>
-              </View>
+                同意
+              </Button>
               <View
                 className='rounded-lg border border-solid border-[#e4e8eb] px-4 py-1.5'
                 onClick={onAgreeConfirmNo}

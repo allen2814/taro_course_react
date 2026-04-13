@@ -33,7 +33,7 @@ export const CommonCover: FC<CommonCoverProps> = ({
       <Image
         className='box-border shrink-0 rounded-[6px]'
         src={coverSrc}
-        mode='aspectFit'
+        mode='widthFix'
         style={{ width: '150px', height: '84px' }}
       />
       <View className='box-border ml-[10px] flex min-w-0 flex-1 flex-col'>
