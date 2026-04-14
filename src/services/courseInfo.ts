@@ -168,7 +168,7 @@ export function courseInfoToViewModel(info: Record<string, unknown>): CourseDeta
     if (h > 0) parts.push(`${h}热度`)
   }
   const metaLine = parts.join(' · ')
-  const isPurchased = num(info.is_purchased) === 1
+  const isPurchased = !!info.is_purchased
 
   return {
     title,

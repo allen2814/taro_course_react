@@ -9,7 +9,7 @@ import { useCoursePurchaseModal } from '@/hooks/useCoursePurchaseModal'
 import { navigateToLessonPlay } from '@/utils/navigateLessonPlay'
 
 type OfficialLessonListProps = {
-  /** 默认与 `packageCourse/pages/detail` 目录 Tab 一致 */
+  /** 不传为演示数据；传空数组表示接口无 `chapter_info` 目录 */
   lessons?: OfficialLessonRow[]
   /** 与详情页路由 `id`（course_id）一致，便于播放页读取目录/课时缓存 */
   courseId?: string
@@ -20,16 +20,17 @@ type OfficialLessonListProps = {
 }
 
 export const OfficialLessonList: FC<OfficialLessonListProps> = ({
-  lessons = OFFICIAL_LESSONS,
+  lessons,
   courseId,
   isPurchased,
   salePrice,
 }) => {
+  const list = lessons === undefined ? OFFICIAL_LESSONS : lessons
   const { openPurchase, purchaseModal } = useCoursePurchaseModal()
 
   const handleLessonClick = useCallback(
     (row: OfficialLessonRow) => {
-      if (isPurchased === false) {
+      if (!isPurchased) {
         void Taro.showModal({
           title: '提示',
           content: '您尚未购买该课程，是否前往购买？',
@@ -50,7 +51,7 @@ export const OfficialLessonList: FC<OfficialLessonListProps> = ({
     <>
       <View className='box-border flex w-full flex-row flex-wrap items-baseline justify-between gap-[8px]'>
         <Text className='block text-[15px] font-bold leading-normal text-[#2c2c3c]'>正式课</Text>
-        {isPurchased !== undefined ? (
+        {isPurchased ? (
           <Text
             className={`text-[13px] font-normal leading-none ${
               isPurchased ? 'text-[#2c2c3c]' : 'text-[#a6a7af]'
@@ -61,26 +62,30 @@ export const OfficialLessonList: FC<OfficialLessonListProps> = ({
         ) : null}
       </View>
       <View className='mt-[16px] box-border flex w-full flex-col gap-[12px]'>
-        {lessons.map((row) => (
-          <View
-            key={row.id}
-            className='box-border w-full rounded-[6px] bg-[#F5F5F5] p-[12px]'
-            onClick={() => handleLessonClick(row)}
-          >
-            <Text className='block text-[15px] font-normal leading-snug text-[#2c2c3c]'>{row.title}</Text>
-            <View className='mt-[6px] box-border flex flex-row items-center gap-[6px]'>
-              <Image
-                className='shrink-0'
-                src={INDEX_PAGE_IMAGES.playIcon}
-                mode='aspectFit'
-                style={{ width: '12px', height: '12px' }}
-              />
-              <Text className='min-w-0 flex-1 text-[13px] font-normal leading-normal text-[#a6a7af]'>
-                {row.meta}
-              </Text>
+        {list.length === 0 ? (
+          <Text className='text-[14px] font-normal leading-relaxed text-[#74788a]'>暂无课程数据</Text>
+        ) : (
+          list.map((row) => (
+            <View
+              key={row.id}
+              className='box-border w-full rounded-[6px] bg-[#F5F5F5] p-[12px]'
+              onClick={() => handleLessonClick(row)}
+            >
+              <Text className='block text-[15px] font-normal leading-snug text-[#2c2c3c]'>{row.title}</Text>
+              <View className='mt-[6px] box-border flex flex-row items-center gap-[6px]'>
+                <Image
+                  className='shrink-0'
+                  src={INDEX_PAGE_IMAGES.playIcon}
+                  mode='aspectFit'
+                  style={{ width: '12px', height: '12px' }}
+                />
+                <Text className='min-w-0 flex-1 text-[13px] font-normal leading-normal text-[#a6a7af]'>
+                  {row.meta}
+                </Text>
+              </View>
             </View>
-          </View>
-        ))}
+          ))
+        )}
       </View>
       {purchaseModal}
     </>

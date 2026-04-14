@@ -218,10 +218,10 @@ export default function CourseDetailPage() {
                   </>
                 ) : (
                   <OfficialLessonList
-                    lessons={vm.chapters.length > 0 ? vm.chapters : undefined}
-                    courseId={vm.chapters.length > 0 ? courseIdRoute : undefined}
-                    isPurchased={vm.chapters.length > 0 ? vm.isPurchased : undefined}
-                    salePrice={vm.chapters.length > 0 ? vm.salePrice : undefined}
+                    lessons={vm.chapters}
+                    courseId={courseIdRoute}
+                    isPurchased={vm.isPurchased}
+                    salePrice={vm.salePrice}
                   />
                 )}
               </View>

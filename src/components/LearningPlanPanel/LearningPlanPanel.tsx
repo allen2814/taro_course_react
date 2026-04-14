@@ -71,20 +71,14 @@ function weekContainingDay(year: number, month1to12: number, dayInMonth: number)
   return row
 }
 
-function isPlanRowPurchased(row: UserStudyPlanRow): boolean {
-  const p = Number(row.is_purchased)
-  if (p === 1) return true
-  const b = Number(row.is_buy)
-  return b === 1
-}
-
 function todayPlanPurchaseLabel(row: UserStudyPlanRow): string {
-  return isPlanRowPurchased(row) ? '已购买' : '未购买'
+  console.log('row.is_purchased', row.is_purchased, row)
+  return !!row.is_purchased ? '已购买' : '未购买'
 }
 
 /** 已购或免费课可直接进入播放 */
 function todayPlanCanOpenLesson(row: UserStudyPlanRow): boolean {
-  return isPlanRowPurchased(row) || row.is_free === 1
+  return !!row.is_purchased
 }
 
 type LearningPlanPanelProps = {

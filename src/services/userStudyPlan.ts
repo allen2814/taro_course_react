@@ -20,8 +20,6 @@ export type UserStudyPlanRow = {
   is_free: number
   /** 1 已购买（与课程详情 `is_purchased` 一致） */
   is_purchased?: number
-  /** 部分接口用 `is_buy` 表示是否购买 */
-  is_buy?: number
   publish_time: string
   class_start_time: string
   created_at?: string
