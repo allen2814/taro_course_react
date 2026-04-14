@@ -96,7 +96,7 @@ export const PaymentSelectModal: FC<PaymentSelectModalProps> = ({
             </View>
           ) : null}
           <View
-            className='box-border flex w-full flex-row items-center justify-between'
+            className='box-border flex w-full flex-row items-center justify-between my-5'
             onClick={() => setMethod('wechat')}
           >
             <View className='box-border flex min-w-0 flex-1 flex-row items-center gap-[5px]'>
