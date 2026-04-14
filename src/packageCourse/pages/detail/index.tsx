@@ -15,7 +15,7 @@ import {
   type CourseDetailViewModel,
 } from '@/services/courseInfo'
 import { setCourseDetailSession, type CourseDetailLessonDraft } from '@/utils/courseDetailSession'
-import { navigateToWechatLogin } from '@/utils/navigateWechatLogin'
+import { useCoursePurchaseModal } from '@/hooks/useCoursePurchaseModal'
 
 const INDEX_BG_SRC = INDEX_PAGE_IMAGES.bg
 
@@ -27,6 +27,7 @@ export default function CourseDetailPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | undefined>()
   const [vm, setVm] = useState<CourseDetailViewModel | null>(null)
+  const { openPurchase, purchaseModal } = useCoursePurchaseModal()
 
   useEffect(() => {
     const courseId = getCurrentInstance()?.router?.params?.id ?? ''
@@ -78,6 +79,7 @@ export default function CourseDetailPage() {
       courseId: courseIdRoute,
       title: vm.title,
       isPurchased: vm.isPurchased,
+      salePrice: vm.salePrice,
       catalog: vm.chapters.map((r) => ({ id: r.id, catalogLine: r.catalogLine })),
       lessonDrafts,
     })
@@ -219,6 +221,7 @@ export default function CourseDetailPage() {
                     lessons={vm.chapters.length > 0 ? vm.chapters : undefined}
                     courseId={vm.chapters.length > 0 ? courseIdRoute : undefined}
                     isPurchased={vm.chapters.length > 0 ? vm.isPurchased : undefined}
+                    salePrice={vm.chapters.length > 0 ? vm.salePrice : undefined}
                   />
                 )}
               </View>
@@ -230,11 +233,12 @@ export default function CourseDetailPage() {
       <View className='fixed bottom-0 left-0 z-20 box-border flex h-[94px] w-full flex-col items-center justify-center bg-white shadow-[0_-2px_8px_0_rgba(181,181,181,0.3)]'>
         <View
           className='box-border flex h-[41px] w-[334px] items-center justify-center rounded-[20.5px] bg-[#FF5730]'
-          onClick={() => navigateToWechatLogin()}
+          onClick={() => openPurchase({ priceAmount: vm?.salePrice, courseId: courseIdRoute })}
         >
           <Text className='text-[17px] font-bold leading-none text-white'>去购买</Text>
         </View>
       </View>
+      {purchaseModal}
     </View>
   )
 }

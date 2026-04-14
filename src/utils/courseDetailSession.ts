@@ -17,6 +17,8 @@ export type CourseDetailSession = {
   courseId: string
   title: string
   isPurchased: boolean
+  /** 详情接口 `sale_price`，用于播放页「去购买」支付弹窗 */
+  salePrice?: number
   catalog: CourseDetailCatalogItem[]
   lessonDrafts: Record<string, CourseDetailLessonDraft>
 }

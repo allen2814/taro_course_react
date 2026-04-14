@@ -30,7 +30,7 @@ import {
   setCourseDetailSession,
   type CourseDetailLessonDraft,
 } from '@/utils/courseDetailSession'
-import { navigateToWechatLogin } from '@/utils/navigateWechatLogin'
+import { useCoursePurchaseModal } from '@/hooks/useCoursePurchaseModal'
 
 const ORANGE = '#ff5730'
 
@@ -134,6 +134,7 @@ function CoverShrinkIcon() {
 }
 
 export default function LessonPlayPage() {
+  const { openPurchase, purchaseModal } = useCoursePurchaseModal()
   const [activeLessonId, setActiveLessonId] = useState(() => {
     const raw = getCurrentInstance()?.router?.params?.id
     if (raw) return decodeURIComponent(raw)
@@ -203,6 +204,7 @@ export default function LessonPlayPage() {
           courseId: courseIdParam,
           title: vm.title,
           isPurchased: vm.isPurchased,
+          salePrice: vm.salePrice,
           catalog: vm.chapters.map((r) => ({ id: r.id, catalogLine: r.catalogLine })),
           lessonDrafts,
         })
@@ -809,7 +811,10 @@ export default function LessonPlayPage() {
                         confirmText: '去购买',
                         cancelText: '取消',
                         success: (res) => {
-                          if (res.confirm) void navigateToWechatLogin()
+                          if (res.confirm) {
+                            const s = getCourseDetailSession(courseIdParam)
+                            openPurchase({ priceAmount: s?.salePrice, courseId: courseIdParam })
+                          }
                         },
                       })
                       return
@@ -831,6 +836,7 @@ export default function LessonPlayPage() {
           </View>
         </View>
       </ScrollView>
+      {purchaseModal}
     </View>
   )
 }

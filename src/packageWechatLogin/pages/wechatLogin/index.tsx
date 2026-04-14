@@ -7,6 +7,7 @@ import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
 import { navigateToAgreementWebView } from '@/utils/agreementWebView'
 import { LoginSilentSkeleton } from '@/components/PageSkeleton/PageSkeleton'
 import { isWechatMiniProgramRuntime } from '@/utils/loginEntryPath'
+import { reLaunchToAppHome } from '@/utils/navigateHome'
 import {
   completeWechatLoginWithOpenidAndPhoneFromEvent,
   runSilentWechatLoginOnLoginPageEnter,
@@ -78,7 +79,7 @@ export default function WechatLoginPage() {
   }, [applySilentResult])
 
   const goHome = useCallback(() => {
-    void Taro.switchTab({ url: '/pages/index/index' })
+    reLaunchToAppHome()
   }, [])
 
   const cancelLogin = useCallback(() => {
@@ -87,7 +88,7 @@ export default function WechatLoginPage() {
       void Taro.navigateBack()
       return
     }
-    void Taro.switchTab({ url: '/pages/index/index' })
+    reLaunchToAppHome()
   }, [])
 
   const toggleAgree = useCallback(() => {

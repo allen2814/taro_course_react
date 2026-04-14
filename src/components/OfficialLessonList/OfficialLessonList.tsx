@@ -1,11 +1,12 @@
 import { Image, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type { FC } from 'react'
+import { useCallback } from 'react'
 
 import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
 import { OFFICIAL_LESSONS, type OfficialLessonRow } from '@/constants/officialLessons'
+import { useCoursePurchaseModal } from '@/hooks/useCoursePurchaseModal'
 import { navigateToLessonPlay } from '@/utils/navigateLessonPlay'
-import { navigateToWechatLogin } from '@/utils/navigateWechatLogin'
 
 type OfficialLessonListProps = {
   /** 默认与 `packageCourse/pages/detail` 目录 Tab 一致 */
@@ -14,28 +15,36 @@ type OfficialLessonListProps = {
   courseId?: string
   /** 接口 `is_purchased === 1` 为已购买；未传时演示数据仍可直接进播放页 */
   isPurchased?: boolean
+  /** 详情 `sale_price`，用于「去购买」支付弹窗 */
+  salePrice?: number
 }
 
 export const OfficialLessonList: FC<OfficialLessonListProps> = ({
   lessons = OFFICIAL_LESSONS,
   courseId,
   isPurchased,
+  salePrice,
 }) => {
-  const handleLessonClick = (row: OfficialLessonRow) => {
-    if (isPurchased === false) {
-      void Taro.showModal({
-        title: '提示',
-        content: '您尚未购买该课程，是否前往购买？',
-        confirmText: '去购买',
-        cancelText: '取消',
-        success: (res) => {
-          if (res.confirm) void navigateToWechatLogin()
-        },
-      })
-      return
-    }
-    navigateToLessonPlay(row.id, courseId)
-  }
+  const { openPurchase, purchaseModal } = useCoursePurchaseModal()
+
+  const handleLessonClick = useCallback(
+    (row: OfficialLessonRow) => {
+      if (isPurchased === false) {
+        void Taro.showModal({
+          title: '提示',
+          content: '您尚未购买该课程，是否前往购买？',
+          confirmText: '去购买',
+          cancelText: '取消',
+          success: (res) => {
+            if (res.confirm) openPurchase({ priceAmount: salePrice, courseId })
+          },
+        })
+        return
+      }
+      navigateToLessonPlay(row.id, courseId)
+    },
+    [courseId, isPurchased, openPurchase, salePrice],
+  )
 
   return (
     <>
@@ -73,6 +82,7 @@ export const OfficialLessonList: FC<OfficialLessonListProps> = ({
           </View>
         ))}
       </View>
+      {purchaseModal}
     </>
   )
 }

@@ -13,7 +13,7 @@ import Taro from '@tarojs/taro'
 import { getApiBaseUrl } from '@/config/apiBase'
 import { normalizeLoginResponse, saveAuthSession, type AuthSession } from '@/utils/authStorage'
 import { httpRequest } from '@/utils/httpClient'
-import { refreshUserProfileAfterLoginSession } from '@/utils/postLoginSession'
+import { reLaunchToAppHome } from '@/utils/navigateHome'
 
 /** 静默登录第一步：`wx.login` → `POST /login` + JSON `{ code }` */
 export const WECHAT_MINI_SILENT_LOGIN_API_PATH = '/course/login'
@@ -202,7 +202,7 @@ export type WechatUserProfilePayload = {
 export type WechatMiniProgramLoginOutcome = { ok: true } | { ok: false; reason: string }
 
 export type SilentWechatLoginOnPageResult =
-  | { status: 'has_token'; userInfoLoaded: boolean }
+  | { status: 'has_token' }
   | { status: 'need_phone' }
   | { status: 'error'; reason: string }
 
@@ -277,17 +277,11 @@ async function requestUserProfileIfConfigured(
   }
 }
 
-async function afterSessionEstablished(
-  session: AuthSession,
-  options: {
-    navigateToHome: boolean
-    toastSuccess: boolean
-    userInfoLoadedHint: boolean
-    onUserProfileSuccess?: (p: WechatUserProfilePayload) => void
-  },
-): Promise<{ userInfoLoaded: boolean }> {
-  const userInfoLoaded = await refreshUserProfileAfterLoginSession(session)
-
+async function afterSessionEstablished(options: {
+  navigateToHome: boolean
+  toastSuccess: boolean
+  onUserProfileSuccess?: (p: WechatUserProfilePayload) => void
+}): Promise<void> {
   await requestSubscribeMessagesIfConfigured()
   await requestUserProfileIfConfigured(options.onUserProfileSuccess)
 
@@ -297,11 +291,9 @@ async function afterSessionEstablished(
 
   if (options.navigateToHome) {
     setTimeout(() => {
-      void Taro.switchTab({ url: '/pages/index/index' })
+      reLaunchToAppHome()
     }, 300)
   }
-
-  return { userInfoLoaded }
 }
 
 export async function runSilentWechatLoginOnLoginPageEnter(): Promise<SilentWechatLoginOnPageResult> {
@@ -322,12 +314,11 @@ export async function runSilentWechatLoginOnLoginPageEnter(): Promise<SilentWech
     if (parsed.kind === 'session') {
       clearPendingBindTokenForLogin()
       saveAuthSession(parsed.session)
-      const { userInfoLoaded } = await afterSessionEstablished(parsed.session, {
+      await afterSessionEstablished({
         navigateToHome: wechatMiniLoginConfig.navigateHomeWhenSilentLoginHasToken,
         toastSuccess: true,
-        userInfoLoadedHint: true,
       })
-      return { status: 'has_token', userInfoLoaded }
+      return { status: 'has_token' }
     }
 
     if (parsed.kind === 'need_bind_phone') {
@@ -395,10 +386,9 @@ export async function completeWechatLoginWithOpenidAndPhoneFromEvent(
     clearPendingBindTokenForLogin()
     saveAuthSession(session)
 
-    await afterSessionEstablished(session, {
+    await afterSessionEstablished({
       navigateToHome: wechatMiniLoginConfig.navigateHomeWhenPhoneLoginSuccess,
       toastSuccess: true,
-      userInfoLoadedHint: true,
       onUserProfileSuccess: options?.onUserProfileSuccess,
     })
 

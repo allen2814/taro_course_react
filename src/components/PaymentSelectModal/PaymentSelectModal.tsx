@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react'
 
 import { PAY_MODAL_IMAGES } from '@/constants/indexImages'
 
+/** 置为 `true` 时展示下方「支付宝支付」整块 UI（代码保留，当前产品仅微信） */
+const SHOW_ALIPAY_PAY_OPTION = false
+
 export type PayMethod = 'alipay' | 'wechat'
 
 type PaymentSelectModalProps = {
@@ -26,12 +29,12 @@ export const PaymentSelectModal: FC<PaymentSelectModalProps> = ({
   onConfirm,
   priceAmount = '199',
 }) => {
-  const [method, setMethod] = useState<PayMethod>('alipay')
+  const [method, setMethod] = useState<PayMethod>('wechat')
   const [remainingSec, setRemainingSec] = useState(15 * 60)
 
   useEffect(() => {
     if (!visible) return
-    setMethod('alipay')
+    setMethod('wechat')
     let sec = 15 * 60
     setRemainingSec(sec)
     const id = setInterval(() => {
@@ -70,26 +73,28 @@ export const PaymentSelectModal: FC<PaymentSelectModalProps> = ({
         </View>
 
         <View className='mt-[12px] box-border flex w-full flex-col gap-[32px]'>
-          <View
-            className='box-border flex w-full flex-row items-center justify-between'
-            onClick={() => setMethod('alipay')}
-          >
-            <View className='box-border flex min-w-0 flex-1 flex-row items-center gap-[5px]'>
+          {SHOW_ALIPAY_PAY_OPTION ? (
+            <View
+              className='box-border flex w-full flex-row items-center justify-between'
+              onClick={() => setMethod('alipay')}
+            >
+              <View className='box-border flex min-w-0 flex-1 flex-row items-center gap-[5px]'>
+                <Image
+                  className='shrink-0'
+                  src={PAY_MODAL_IMAGES.alipay}
+                  mode='aspectFit'
+                  style={{ width: '22px', height: '22px' }}
+                />
+                <Text className='truncate text-[13px] font-normal leading-none text-[#2c2c3c]'>支付宝支付</Text>
+              </View>
               <Image
                 className='shrink-0'
-                src={PAY_MODAL_IMAGES.alipay}
+                src={method === 'alipay' ? PAY_MODAL_IMAGES.selected : PAY_MODAL_IMAGES.unselect}
                 mode='aspectFit'
-                style={{ width: '22px', height: '22px' }}
+                style={{ width: '18px', height: '18px' }}
               />
-              <Text className='truncate text-[13px] font-normal leading-none text-[#2c2c3c]'>支付宝支付</Text>
             </View>
-            <Image
-              className='shrink-0'
-              src={method === 'alipay' ? PAY_MODAL_IMAGES.selected : PAY_MODAL_IMAGES.unselect}
-              mode='aspectFit'
-              style={{ width: '18px', height: '18px' }}
-            />
-          </View>
+          ) : null}
           <View
             className='box-border flex w-full flex-row items-center justify-between'
             onClick={() => setMethod('wechat')}

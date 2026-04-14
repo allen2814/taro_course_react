@@ -1,9 +1,10 @@
 import Taro from '@tarojs/taro'
 
-import { AUTH_TOKEN_STORAGE_KEY } from '@/utils/authToken'
-
-/** 与 Vue 模板项目一致：整段登录态 JSON */
+/** 与 Vue 模板项目一致：整段登录态 JSON（token 只存于此，不再单独写 `token`） */
 export const AUTH_STORAGE_KEY = 'auth_session'
+
+/** 历史曾与 {@link AUTH_STORAGE_KEY} 重复写入，退出登录时顺带清理 */
+const LEGACY_PLAIN_TOKEN_STORAGE_KEY = 'token'
 
 export type AuthSession = {
   token: string
@@ -52,7 +53,11 @@ function tryUserIdFromJwtToken(token: string): number | null {
 function parseSession(raw: unknown): AuthSession | null {
   if (raw == null || typeof raw !== 'object') return null
   const o = raw as Record<string, unknown>
-  const tokenRaw = o.token ?? o.access_token
+  let tokenRaw: unknown = o.token ?? o.access_token
+  if ((typeof tokenRaw !== 'string' || tokenRaw.length === 0) && o.data != null && typeof o.data === 'object') {
+    const d = o.data as Record<string, unknown>
+    tokenRaw = d.token ?? d.access_token
+  }
   if (typeof tokenRaw !== 'string' || tokenRaw.length === 0) return null
   let id =
     pickUserIdFromRecord(o) ??
@@ -86,21 +91,6 @@ export function normalizeLoginResponse(result: unknown): AuthSession | null {
   return null
 }
 
-function syncPlainTokenForLegacyRequests(token: string) {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token)
-    }
-  } catch {
-    /* 忽略 */
-  }
-  try {
-    Taro.setStorageSync(AUTH_TOKEN_STORAGE_KEY, token)
-  } catch {
-    /* 忽略 */
-  }
-}
-
 export function saveAuthSession(session: AuthSession) {
   const payload = JSON.stringify(session)
   if (process.env.TARO_ENV === 'h5') {
@@ -116,7 +106,6 @@ export function saveAuthSession(session: AuthSession) {
       /* 忽略 */
     }
   }
-  syncPlainTokenForLegacyRequests(session.token)
 }
 
 export function getAuthSession(): AuthSession | null {
@@ -142,14 +131,14 @@ export function clearAuthSession() {
   if (process.env.TARO_ENV === 'h5') {
     try {
       globalThis.localStorage?.removeItem(AUTH_STORAGE_KEY)
-      globalThis.localStorage?.removeItem(AUTH_TOKEN_STORAGE_KEY)
+      globalThis.localStorage?.removeItem(LEGACY_PLAIN_TOKEN_STORAGE_KEY)
     } catch {
       /* 忽略 */
     }
   } else {
     try {
       Taro.removeStorageSync(AUTH_STORAGE_KEY)
-      Taro.removeStorageSync(AUTH_TOKEN_STORAGE_KEY)
+      Taro.removeStorageSync(LEGACY_PLAIN_TOKEN_STORAGE_KEY)
     } catch {
       /* 忽略 */
     }

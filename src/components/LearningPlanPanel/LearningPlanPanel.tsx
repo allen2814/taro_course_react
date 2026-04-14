@@ -21,7 +21,7 @@ import {
 import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
 import { navigateToLessonPlay } from '@/utils/navigateLessonPlay'
 import { navigateToPlanCourseDetail } from '@/utils/navigatePlanCourseDetail'
-import { navigateToWechatLogin } from '@/utils/navigateWechatLogin'
+import { useCoursePurchaseModal } from '@/hooks/useCoursePurchaseModal'
 
 const TODAY_ICON_SRC = INDEX_PAGE_IMAGES.today
 const PLAN_DOWN_ICON_SRC = INDEX_PAGE_IMAGES.planDown
@@ -110,6 +110,7 @@ function shiftCalendarMonth(y: number, m: number, delta: -1 | 1) {
 const SWIPE_MONTH_THRESHOLD_PX = 48
 
 export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
+  const { openPurchase, purchaseModal } = useCoursePurchaseModal()
   const [year, setYear] = useState(() => todayParts().y)
   const [month, setMonth] = useState(() => todayParts().m)
   const [selectedDay, setSelectedDay] = useState(() => todayParts().d)
@@ -347,7 +348,7 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
                       confirmText: '去购买',
                       cancelText: '取消',
                       success: (res) => {
-                        if (res.confirm) void navigateToWechatLogin()
+                        if (res.confirm) openPurchase({ courseId: row.course_id })
                       },
                     })
                     return
@@ -411,6 +412,7 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
           )}
         </View>
       </View>
+      {purchaseModal}
     </View>
   )
 }
