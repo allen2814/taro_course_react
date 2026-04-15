@@ -2,7 +2,7 @@
   "miniprogramRoot": "dist/",
   "projectname": "taro_course_react",
   "description": "Taro Weapp",
-  "appid": "wxa8d2246269701fff",
+  "appid": "wx8e9e21ce2f4bbd5a",
   "setting": {
     "urlCheck": true,
     "es6": true,
