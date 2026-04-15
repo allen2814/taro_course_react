@@ -2,6 +2,7 @@ import Taro from '@tarojs/taro'
 
 import { getApiBaseUrl } from '@/config/apiBase'
 import { getAuthRequestHeaders } from '@/utils/authToken'
+import { friendlyMessageFromHttpFailure } from '@/utils/requestErrorMessage'
 import { navigateToWechatLogin } from '@/utils/navigateWechatLogin'
 
 export class HttpError extends Error {
@@ -84,11 +85,11 @@ export async function httpRequest<T = unknown>(
   const sc = res.statusCode ?? 0
   if (sc !== 200) {
     const hint = pickResponseMessage(res.data)
-    const missingAuthToken = sc === 400 && hint.trim() === '缺少认证token'
+    const missingAuthToken = sc === 400 && ['缺少认证token', 'token无效'].includes(hint.trim())
     if (missingAuthToken) {
       void navigateToWechatLogin()
     } else {
-      void Taro.showToast({ title: `请求失败 ${hint}`, icon: 'none' })
+      void Taro.showToast({ title: friendlyMessageFromHttpFailure(sc, res.data), icon: 'none' })
     }
     throw new HttpError(`请求失败 ${sc}`, sc, res.data)
   }

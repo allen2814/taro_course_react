@@ -4,6 +4,7 @@ import { Swiper, SwiperItem } from '@nutui/nutui-react-taro'
 import { Component } from 'react'
 
 import { CommonCover } from '@/components/CommonCover/CommonCover'
+import { PageLoadFailureHint } from '@/components/PageLoadFailureHint/PageLoadFailureHint'
 import { HomeFeaturedSkeleton } from '@/components/PageSkeleton/PageSkeleton'
 import { LearningPlanPanel } from '@/components/LearningPlanPanel/LearningPlanPanel'
 import { SectionTitleBanner } from '@/components/SectionTitleBanner/SectionTitleBanner'
@@ -19,6 +20,7 @@ import {
 } from '@/services/courseList'
 import { fetchMyCourseList, mapMyCourseListToCards } from '@/services/myCourseList'
 import { navigateToCourseDetail } from '@/utils/navigateCourseDetail'
+import { getFriendlyRequestErrorMessage, presentationForLoadHint } from '@/utils/requestErrorMessage'
 
 const HOME_TABS = ['精选课程', '学习计划', '我的课程'] as const
 
@@ -94,7 +96,7 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
     } catch (e) {
       this.setState({
         featuredLoading: false,
-        featuredLoadError: e instanceof Error ? e.message : '网络异常',
+        featuredLoadError: getFriendlyRequestErrorMessage(e),
       })
     }
   }
@@ -125,7 +127,7 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
       this.setState({
         mineLoading: false,
         mineCourseCards: [],
-        mineLoadError: e instanceof Error ? e.message : '网络异常',
+        mineLoadError: getFriendlyRequestErrorMessage(e),
       })
     }
   }
@@ -194,7 +196,10 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
             <>
               {featuredLoading ? <HomeFeaturedSkeleton /> : null}
               {featuredLoadError ? (
-                <Text className='mt-[12px] text-[13px] leading-snug text-[#ff5730]'>{featuredLoadError}</Text>
+                <PageLoadFailureHint
+                  {...presentationForLoadHint(featuredLoadError)}
+                  onRetry={() => void this.loadFeaturedCourseList()}
+                />
               ) : null}
 
               {bannerSlides.length > 0 ? (
@@ -313,7 +318,10 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
                 })}
               </View>
               {mineLoadError ? (
-                <Text className='mt-[12px] text-[13px] leading-snug text-[#ff5730]'>{mineLoadError}</Text>
+                <PageLoadFailureHint
+                  {...presentationForLoadHint(mineLoadError)}
+                  onRetry={() => void this.loadMyCourseList()}
+                />
               ) : null}
               {mineLoading ? (
                 <Text className='mt-[12px] text-[13px] leading-snug text-[#a6a7af]'>加载中…</Text>

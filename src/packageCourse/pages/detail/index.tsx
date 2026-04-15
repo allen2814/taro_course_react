@@ -1,9 +1,10 @@
 import { Image, ScrollView, Text, View } from '@tarojs/components'
 import { Swiper, SwiperItem } from '@nutui/nutui-react-taro'
 import Taro, { getCurrentInstance } from '@tarojs/taro'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { OfficialLessonList } from '@/components/OfficialLessonList/OfficialLessonList'
+import { PageLoadFailureHint } from '@/components/PageLoadFailureHint/PageLoadFailureHint'
 import { CourseDetailSkeleton } from '@/components/PageSkeleton/PageSkeleton'
 import { SWIPER_H } from '@/constants/courseBanner'
 import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
@@ -16,6 +17,7 @@ import {
 } from '@/services/courseInfo'
 import { setCourseDetailSession, type CourseDetailLessonDraft } from '@/utils/courseDetailSession'
 import { useCoursePurchaseModal } from '@/hooks/useCoursePurchaseModal'
+import { getFriendlyRequestErrorMessage, presentationForLoadHint } from '@/utils/requestErrorMessage'
 
 const INDEX_BG_SRC = INDEX_PAGE_IMAGES.bg
 
@@ -26,8 +28,13 @@ export default function CourseDetailPage() {
   const [activeTab, setActiveTab] = useState<0 | 1>(0)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | undefined>()
+  const [reloadTick, setReloadTick] = useState(0)
   const [vm, setVm] = useState<CourseDetailViewModel | null>(null)
   const { openPurchase, purchaseModal } = useCoursePurchaseModal()
+
+  const retryLoad = useCallback(() => {
+    setReloadTick((n) => n + 1)
+  }, [])
 
   useEffect(() => {
     const courseId = getCurrentInstance()?.router?.params?.id ?? ''
@@ -60,12 +67,12 @@ export default function CourseDetailPage() {
         }
       } catch (e) {
         setVm(null)
-        setLoadError(e instanceof Error ? e.message : '网络异常')
+        setLoadError(getFriendlyRequestErrorMessage(e))
       } finally {
         setLoading(false)
       }
     })()
-  }, [])
+  }, [reloadTick])
 
   useEffect(() => {
     if (!vm || !courseIdRoute) return
@@ -101,8 +108,11 @@ export default function CourseDetailPage() {
       >
         <View className='box-border w-full px-[16px] pb-[110px] pt-[20px]'>
           {loading ? <CourseDetailSkeleton /> : null}
-          {loadError ? (
-            <Text className='text-[14px] leading-relaxed text-[#ff5730]'>{loadError}</Text>
+          {loadError && !loading ? (
+            <PageLoadFailureHint
+              {...presentationForLoadHint(loadError)}
+              onRetry={retryLoad}
+            />
           ) : null}
 
           {!loading && !loadError && vm ? (
@@ -230,14 +240,16 @@ export default function CourseDetailPage() {
         </View>
       </ScrollView>
 
-      <View className='fixed bottom-0 left-0 z-20 box-border flex h-[94px] w-full flex-col items-center justify-center bg-white shadow-[0_-2px_8px_0_rgba(181,181,181,0.3)]'>
-        <View
-          className='box-border flex h-[41px] w-[334px] items-center justify-center rounded-[20.5px] bg-[#FF5730]'
-          onClick={() => openPurchase({ priceAmount: vm?.salePrice, courseId: courseIdRoute })}
-        >
-          <Text className='text-[17px] font-bold leading-none text-white'>去购买</Text>
+      {vm ? (
+        <View className='fixed bottom-0 left-0 z-20 box-border flex h-[94px] w-full flex-col items-center justify-center bg-white shadow-[0_-2px_8px_0_rgba(181,181,181,0.3)]'>
+          <View
+            className='box-border flex h-[41px] w-[334px] items-center justify-center rounded-[20.5px] bg-[#FF5730]'
+            onClick={() => openPurchase({ priceAmount: vm.salePrice, courseId: courseIdRoute })}
+          >
+            <Text className='text-[17px] font-bold leading-none text-white'>去购买</Text>
+          </View>
         </View>
-      </View>
+      ) : null}
       {purchaseModal}
     </View>
   )

@@ -27,7 +27,7 @@ export const WECHAT_MINI_PHONE_LOGIN_API_PATH = WECHAT_BIND_PHONE_API_PATH
 export const WECHAT_MINI_PROGRAM_LOGIN_API_PATH = WECHAT_MINI_SILENT_LOGIN_API_PATH
 
 /** `/course/...` 登录接口走独立域名，path 原样拼接（含 `/course`） */
-export const WECHAT_COURSE_AUTH_PROXY_ORIGIN = 'https://miniapi.mixs.cn'
+export const WECHAT_COURSE_AUTH_PROXY_ORIGIN = 'https://api.easyipx.zuidie.net'
 
 const WECHAT_PENDING_BIND_TOKEN_STORAGE_KEY = 'wechat_pending_bind_token_for_login'
 /** 旧版存 openid，清除会话时一并删掉 */
