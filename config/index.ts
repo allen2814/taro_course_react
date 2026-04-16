@@ -59,7 +59,6 @@ export default defineConfig<'vite'>(async (merge) => {
       viteConfig.build ??= {}
       viteConfig.build.assetsInlineLimit = 0
     },
-    defineConstants: {},
     copy: {
       patterns: [{ from: 'src/assets/index/', to: 'assets/index/' }],
       options: {},

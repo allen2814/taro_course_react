@@ -13,7 +13,7 @@ import Taro from '@tarojs/taro'
 import { getApiBaseUrl } from '@/config/apiBase'
 import { normalizeLoginResponse, saveAuthSession, type AuthSession } from '@/utils/authStorage'
 import { httpRequest } from '@/utils/httpClient'
-import { reLaunchToAppHome } from '@/utils/navigateHome'
+import { navigateBackAfterLoginOrFallbackHome } from '@/utils/navigateHome'
 
 /** 静默登录第一步：`wx.login` → `POST /login` + JSON `{ code }` */
 export const WECHAT_MINI_SILENT_LOGIN_API_PATH = '/course/login'
@@ -27,7 +27,7 @@ export const WECHAT_MINI_PHONE_LOGIN_API_PATH = WECHAT_BIND_PHONE_API_PATH
 export const WECHAT_MINI_PROGRAM_LOGIN_API_PATH = WECHAT_MINI_SILENT_LOGIN_API_PATH
 
 /** `/course/...` 登录接口走独立域名，path 原样拼接（含 `/course`） */
-export const WECHAT_COURSE_AUTH_PROXY_ORIGIN = 'https://api.easyipx.zuidie.net'
+export const WECHAT_COURSE_AUTH_PROXY_ORIGIN = 'https://miniapi.mixs.cn'
 
 const WECHAT_PENDING_BIND_TOKEN_STORAGE_KEY = 'wechat_pending_bind_token_for_login'
 /** 旧版存 openid，清除会话时一并删掉 */
@@ -291,7 +291,7 @@ async function afterSessionEstablished(options: {
 
   if (options.navigateToHome) {
     setTimeout(() => {
-      reLaunchToAppHome()
+      navigateBackAfterLoginOrFallbackHome()
     }, 300)
   }
 }

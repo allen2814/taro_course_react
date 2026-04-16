@@ -63,6 +63,11 @@ export type HttpRequestOptions = Omit<Taro.request.Option, 'url'> & {
   auth?: boolean
   /** 默认 true：在 HTTP 200 后对响应体做 {@link unwrapServicePayload} */
   unwrap?: boolean
+  /**
+   * 当 HTTP 400 且提示为缺少/无效 token 时是否 `navigateTo` 登录页。
+   * 设为 `false` 时仅抛错，用于首页「学习计划 / 我的课程」等需展示底部登录条、不强制跳转的场景。
+   */
+  authRedirectOnMissingToken?: boolean
 }
 
 /**
@@ -71,7 +76,14 @@ export type HttpRequestOptions = Omit<Taro.request.Option, 'url'> & {
 export async function httpRequest<T = unknown>(
   config: HttpRequestOptions,
 ): Promise<{ statusCode: number; data: T }> {
-  const { auth = true, unwrap = true, url: rawUrl, header: userHeader, ...rest } = config
+  const {
+    auth = true,
+    unwrap = true,
+    authRedirectOnMissingToken = true,
+    url: rawUrl,
+    header: userHeader,
+    ...rest
+  } = config
   const url = resolveRequestUrl(rawUrl)
   const header: Taro.request.Option['header'] = {
     ...(auth ? getAuthRequestHeaders() : {}),
@@ -87,7 +99,9 @@ export async function httpRequest<T = unknown>(
     const hint = pickResponseMessage(res.data)
     const missingAuthToken = sc === 400 && ['缺少认证token', 'token无效'].includes(hint.trim())
     if (missingAuthToken) {
-      void navigateToWechatLogin()
+      if (authRedirectOnMissingToken !== false) {
+        void navigateToWechatLogin()
+      }
     } else {
       void Taro.showToast({ title: friendlyMessageFromHttpFailure(sc, res.data), icon: 'none' })
     }

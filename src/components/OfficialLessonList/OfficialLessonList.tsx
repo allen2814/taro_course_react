@@ -17,6 +17,8 @@ type OfficialLessonListProps = {
   isPurchased?: boolean
   /** 详情 `sale_price`，用于「去购买」支付弹窗 */
   salePrice?: number
+  /** 详情接口 `contact_info`，用于联系顾问二维码 */
+  contactInfo?: Record<string, unknown>
 }
 
 export const OfficialLessonList: FC<OfficialLessonListProps> = ({
@@ -24,6 +26,7 @@ export const OfficialLessonList: FC<OfficialLessonListProps> = ({
   courseId,
   isPurchased,
   salePrice,
+  contactInfo,
 }) => {
   const list = lessons === undefined ? OFFICIAL_LESSONS : lessons
   const { openPurchase, purchaseModal } = useCoursePurchaseModal()
@@ -37,14 +40,14 @@ export const OfficialLessonList: FC<OfficialLessonListProps> = ({
           confirmText: '去购买',
           cancelText: '取消',
           success: (res) => {
-            if (res.confirm) openPurchase({ priceAmount: salePrice, courseId })
+            if (res.confirm) openPurchase({ priceAmount: salePrice, courseId, contactInfo })
           },
         })
         return
       }
       navigateToLessonPlay(row.id, courseId)
     },
-    [courseId, isPurchased, openPurchase, salePrice],
+    [contactInfo, courseId, isPurchased, openPurchase, salePrice],
   )
 
   return (

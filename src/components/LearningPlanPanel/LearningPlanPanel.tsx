@@ -1,6 +1,7 @@
 import { Image, Text, View } from '@tarojs/components'
 import type { ITouchEvent } from '@tarojs/components'
 import Taro from '@tarojs/taro'
+import { useDidShow } from '@tarojs/plugin-framework-react/dist/runtime'
 import type { FC } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -72,7 +73,6 @@ function weekContainingDay(year: number, month1to12: number, dayInMonth: number)
 }
 
 function todayPlanPurchaseLabel(row: UserStudyPlanRow): string {
-  console.log('row.is_purchased', row.is_purchased, row)
   return !!row.is_purchased ? '已购买' : '未购买'
 }
 
@@ -83,6 +83,8 @@ function todayPlanCanOpenLesson(row: UserStudyPlanRow): boolean {
 
 type LearningPlanPanelProps = {
   coverSrc: string
+  /** 首页下拉刷新「学习计划」Tab 时递增，触发重新拉取日历与当日计划 */
+  pullRefreshTick?: number
 }
 
 function todayParts() {
@@ -103,7 +105,10 @@ function shiftCalendarMonth(y: number, m: number, delta: -1 | 1) {
 
 const SWIPE_MONTH_THRESHOLD_PX = 48
 
-export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
+/** 首页「学习计划」未登录时不应 `navigateTo` 登录页，由底部条引导 */
+const AUTH_ERR_NO_LOGIN_NAV = { authRedirectOnMissingToken: false as const }
+
+export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc, pullRefreshTick }) => {
   const { openPurchase, purchaseModal } = useCoursePurchaseModal()
   const [year, setYear] = useState(() => todayParts().y)
   const [month, setMonth] = useState(() => todayParts().m)
@@ -119,6 +124,12 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
   const [studyPlanDateKeys, setStudyPlanDateKeys] = useState<Set<string>>(() => new Set())
   const [todayPlanList, setTodayPlanList] = useState<UserStudyPlanRow[]>([])
   const [weekPlanList, setWeekPlanList] = useState<UserStudyPlanRow[]>([])
+  /** 从登录页返回等场景下重新拉数 */
+  const [pageShowTick, setPageShowTick] = useState(0)
+
+  useDidShow(() => {
+    setPageShowTick((n) => n + 1)
+  })
 
   const calendarRows = useMemo(() => {
     if (!calendarExpanded) return [weekContainingDay(year, month, selectedDay)]
@@ -131,7 +142,7 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
     const gen = ++studyPlanFetchGenRef.current
     void (async () => {
       try {
-        const res = await fetchStudyPlanDates({ start_date, end_date })
+        const res = await fetchStudyPlanDates({ start_date, end_date }, AUTH_ERR_NO_LOGIN_NAV)
         if (gen !== studyPlanFetchGenRef.current) return
         const keys = parseStudyPlanDateKeys(res.data)
         setStudyPlanDateKeys(keys)
@@ -140,20 +151,23 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
         setStudyPlanDateKeys(new Set())
       }
     })()
-  }, [year, month])
+  }, [year, month, pageShowTick])
 
   /** 选中自然日（年/月/日）变化时拉取当日学习计划 */
   useEffect(() => {
     const gen = ++userStudyPlanFetchGenRef.current
     void (async () => {
       try {
-        const res = await fetchUserStudyPlan({
-          page: 1,
-          pageSize: 10,
-          year,
-          month,
-          day: selectedDay,
-        })
+        const res = await fetchUserStudyPlan(
+          {
+            page: 1,
+            pageSize: 10,
+            year,
+            month,
+            day: selectedDay,
+          },
+          AUTH_ERR_NO_LOGIN_NAV,
+        )
         if (gen !== userStudyPlanFetchGenRef.current) return
         const parsed = parseUserStudyPlanPayload(res.data)
         setTodayPlanList(parsed.today_plan_result)
@@ -164,7 +178,49 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
         setWeekPlanList([])
       }
     })()
-  }, [year, month, selectedDay])
+  }, [year, month, selectedDay, pageShowTick])
+
+  /** 首页「学习计划」Tab 下拉刷新 */
+  useEffect(() => {
+    if (pullRefreshTick === undefined || pullRefreshTick < 1) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const { start_date, end_date } = getMonthDateRangeISO(year, month)
+        const [datesRes, planRes] = await Promise.all([
+          fetchStudyPlanDates({ start_date, end_date }, AUTH_ERR_NO_LOGIN_NAV),
+          fetchUserStudyPlan(
+            {
+              page: 1,
+              pageSize: 10,
+              year,
+              month,
+              day: selectedDay,
+            },
+            AUTH_ERR_NO_LOGIN_NAV,
+          ),
+        ])
+        if (cancelled) return
+        const keys = parseStudyPlanDateKeys(datesRes.data)
+        setStudyPlanDateKeys(keys)
+        const parsed = parseUserStudyPlanPayload(planRes.data)
+        setTodayPlanList(parsed.today_plan_result)
+        setWeekPlanList(parsed.week_plan_result)
+      } catch {
+        if (!cancelled) {
+          setStudyPlanDateKeys(new Set())
+          setTodayPlanList([])
+          setWeekPlanList([])
+        }
+      } finally {
+        void Taro.hideNavigationBarLoading()
+        void Taro.stopPullDownRefresh()
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [pullRefreshTick])
 
   const weekdayFull = useMemo(() => {
     const d = new Date(year, month - 1, selectedDay)
@@ -342,7 +398,12 @@ export const LearningPlanPanel: FC<LearningPlanPanelProps> = ({ coverSrc }) => {
                       confirmText: '去购买',
                       cancelText: '取消',
                       success: (res) => {
-                        if (res.confirm) openPurchase({ courseId: row.course_id })
+                        if (res.confirm)
+                          openPurchase({
+                            courseId: row.course_id,
+                            priceAmount: row.sale_price,
+                            contactInfo: row.contact_info,
+                          })
                       },
                     })
                     return

@@ -8,7 +8,7 @@ import {
   Video,
   View,
 } from '@tarojs/components'
-import Taro, { getCurrentInstance, nextTick } from '@tarojs/taro'
+import Taro, { getCurrentInstance, nextTick, usePullDownRefresh } from '@tarojs/taro'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
@@ -174,6 +174,18 @@ export default function LessonPlayPage() {
 
   /** 拉取 courseInfo 并写入会话后递增，驱动目录与播放地址 useMemo 刷新 */
   const [courseDetailTick, setCourseDetailTick] = useState(0)
+  const [courseInfoReloadTick, setCourseInfoReloadTick] = useState(0)
+  const coursePullRefreshPendingRef = useRef(false)
+
+  usePullDownRefresh(() => {
+    if (!courseIdParam) {
+      void Taro.stopPullDownRefresh()
+      return
+    }
+    coursePullRefreshPendingRef.current = true
+    void Taro.showNavigationBarLoading()
+    setCourseInfoReloadTick((n) => n + 1)
+  })
 
   const playbackDraft = useMemo(() => {
     if (!courseIdParam) return null
@@ -181,10 +193,22 @@ export default function LessonPlayPage() {
   }, [courseIdParam, activeLessonId, courseDetailTick])
 
   useEffect(() => {
-    if (!courseIdParam) return
+    if (!courseIdParam) {
+      if (coursePullRefreshPendingRef.current) {
+        coursePullRefreshPendingRef.current = false
+        void Taro.hideNavigationBarLoading()
+        void Taro.stopPullDownRefresh()
+      }
+      return
+    }
     const base = getApiBaseUrl()
     if (!base) {
       void Taro.showToast({ title: '未配置接口地址', icon: 'none' })
+      if (coursePullRefreshPendingRef.current) {
+        coursePullRefreshPendingRef.current = false
+        void Taro.hideNavigationBarLoading()
+        void Taro.stopPullDownRefresh()
+      }
       return
     }
     let cancelled = false
@@ -205,18 +229,25 @@ export default function LessonPlayPage() {
           title: vm.title,
           isPurchased: vm.isPurchased,
           salePrice: vm.salePrice,
+          contactInfo: vm.contactInfo,
           catalog: vm.chapters.map((r) => ({ id: r.id, catalogLine: r.catalogLine })),
           lessonDrafts,
         })
         if (!cancelled) setCourseDetailTick((t) => t + 1)
       } catch {
         if (!cancelled) void Taro.showToast({ title: '课程目录加载失败', icon: 'none' })
+      } finally {
+        if (!cancelled && coursePullRefreshPendingRef.current) {
+          coursePullRefreshPendingRef.current = false
+          void Taro.hideNavigationBarLoading()
+          void Taro.stopPullDownRefresh()
+        }
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [courseIdParam])
+  }, [courseIdParam, courseInfoReloadTick])
 
   const videoSrc = useMemo(
     () => playbackDraft?.hlsVideoUrl || LESSON_DEMO_VIDEO_SRC,
@@ -813,7 +844,11 @@ export default function LessonPlayPage() {
                         success: (res) => {
                           if (res.confirm) {
                             const s = getCourseDetailSession(courseIdParam)
-                            openPurchase({ priceAmount: s?.salePrice, courseId: courseIdParam })
+                            openPurchase({
+                              priceAmount: s?.salePrice,
+                              courseId: courseIdParam,
+                              contactInfo: s?.contactInfo,
+                            })
                           }
                         },
                       })

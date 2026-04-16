@@ -1,9 +1,12 @@
 /** 恢复「精选第一组」横向滚动时，请改回：`import { Image, ScrollView, Text, View }` 并解开下方注释块内的 ScrollView */
 import { Image, Text, View } from '@tarojs/components'
+import Taro from '@tarojs/taro'
 import { Swiper, SwiperItem } from '@nutui/nutui-react-taro'
+import { useDidShow } from '@tarojs/plugin-framework-react/dist/runtime'
 import { Component } from 'react'
 
 import { CommonCover } from '@/components/CommonCover/CommonCover'
+import { IndexLoginPromptBar } from '@/components/IndexLoginPromptBar/IndexLoginPromptBar'
 import { PageLoadFailureHint } from '@/components/PageLoadFailureHint/PageLoadFailureHint'
 import { HomeFeaturedSkeleton } from '@/components/PageSkeleton/PageSkeleton'
 import { LearningPlanPanel } from '@/components/LearningPlanPanel/LearningPlanPanel'
@@ -20,9 +23,16 @@ import {
 } from '@/services/courseList'
 import { fetchMyCourseList, mapMyCourseListToCards } from '@/services/myCourseList'
 import { navigateToCourseDetail } from '@/utils/navigateCourseDetail'
+import { hasAuthToken } from '@/utils/authStorage'
 import { getFriendlyRequestErrorMessage, presentationForLoadHint } from '@/utils/requestErrorMessage'
 
 const HOME_TABS = ['精选课程', '学习计划', '我的课程'] as const
+
+/** 类页面无法用 hooks，用于从登录页返回时刷新「我的课程」 */
+function IndexPageOnShow(props: { onShow: () => void }) {
+  useDidShow(() => props.onShow())
+  return null
+}
 
 /** 物理资源在 `src/assets/index/`，构建后路径见 `@/constants/indexImages` */
 const INDEX_BG_SRC = INDEX_PAGE_IMAGES.bg
@@ -35,6 +45,8 @@ type MineCourseCard = ReturnType<typeof mapCourseResultRowToCard>
 type IndexPageState = {
   activeTab: number
   mineSubTab: 0 | 1
+  /** 「学习计划」下拉刷新时递增 */
+  learningPlanRefreshTick: number
   /** 轮播：推荐专辑 */
   recAlbumResult: RecAlbumResultItem[]
   /** 下方模块：分组课程 */
@@ -51,6 +63,7 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
   state: IndexPageState = {
     activeTab: 0,
     mineSubTab: 0,
+    learningPlanRefreshTick: 0,
     recAlbumResult: [],
     courseGroups: [],
     featuredLoading: false,
@@ -64,13 +77,38 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
     }
   }
 
+  onPullDownRefresh = () => {
+    void Taro.showNavigationBarLoading()
+    const stop = () => {
+      void Taro.hideNavigationBarLoading()
+      void Taro.stopPullDownRefresh()
+    }
+    const { activeTab } = this.state
+    if (activeTab === 0) {
+      void this.loadFeaturedCourseList().finally(stop)
+    } else if (activeTab === 1) {
+      this.setState(
+        (s) => ({ learningPlanRefreshTick: s.learningPlanRefreshTick + 1 }),
+        // LearningPlanPanel 内请求结束后 stopPullDownRefresh
+      )
+    } else if (activeTab === 2) {
+      void this.loadMyCourseList().finally(stop)
+    } else {
+      stop()
+    }
+  }
+
   componentDidUpdate(_prevProps: unknown, prevState: IndexPageState) {
     if (this.state.activeTab === 0 && prevState.activeTab !== 0) {
       void this.loadFeaturedCourseList()
     }
     if (this.state.activeTab === 2) {
       if (prevState.activeTab !== 2 || prevState.mineSubTab !== this.state.mineSubTab) {
-        void this.loadMyCourseList()
+        if (hasAuthToken()) {
+          void this.loadMyCourseList()
+        } else {
+          this.setState({ mineCourseCards: [], mineLoading: false, mineLoadError: undefined })
+        }
       }
     }
   }
@@ -103,6 +141,10 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
 
   /** 「我的课程」：`type` 0 已购 / 1 最近学习 */
   loadMyCourseList = async () => {
+    if (!hasAuthToken()) {
+      this.setState({ mineCourseCards: [], mineLoading: false, mineLoadError: undefined })
+      return
+    }
     const base = getApiBaseUrl()
     if (!base) {
       this.setState({
@@ -116,11 +158,14 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
     const { mineSubTab } = this.state
     this.setState({ mineLoading: true, mineLoadError: undefined })
     try {
-      const res = await fetchMyCourseList({
-        type: mineSubTab,
-        page: 1,
-        pageSize: 10,
-      })
+      const res = await fetchMyCourseList(
+        {
+          type: mineSubTab,
+          page: 1,
+          pageSize: 10,
+        },
+        { authRedirectOnMissingToken: false },
+      )
       const mineCourseCards = mapMyCourseListToCards(res.data)
       this.setState({ mineCourseCards, mineLoading: false })
     } catch (e) {
@@ -143,6 +188,7 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
       mineCourseCards,
       mineLoading,
       mineLoadError,
+      learningPlanRefreshTick,
     } = this.state
     const mapGroupCourses = (group: (typeof courseGroups)[number]) =>
       group.course_result?.map((row) => mapCourseResultRowToCard(row)).filter((c) => c.id && c.coverSrc) ?? []
@@ -160,6 +206,11 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
 
     return (
       <View className='relative box-border min-h-screen w-full bg-white pb-[24px] pt-[12px]'>
+        <IndexPageOnShow
+          onShow={() => {
+            if (this.state.activeTab === 2 && hasAuthToken()) void this.loadMyCourseList()
+          }}
+        />
         <View className='pointer-events-none absolute left-0 top-0 z-0 h-[360px] w-full overflow-hidden'>
           <Image
             className='block h-full w-full'
@@ -295,7 +346,9 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
             </>
           ) : null}
 
-          {activeTab === 1 ? <LearningPlanPanel coverSrc={INDEX_BG_SRC_WRITING} /> : null}
+          {activeTab === 1 ? (
+            <LearningPlanPanel coverSrc={INDEX_BG_SRC_WRITING} pullRefreshTick={learningPlanRefreshTick} />
+          ) : null}
 
           {activeTab === 2 ? (
             <View className='mt-[16px] box-border flex w-full flex-col'>
@@ -346,6 +399,7 @@ export default class IndexPage extends Component<Record<string, never>, IndexPag
             </View>
           ) : null}
         </View>
+        <IndexLoginPromptBar activeTab={activeTab} />
       </View>
     )
   }

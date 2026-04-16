@@ -1,4 +1,5 @@
 import { Image, ScrollView, Text, View } from '@tarojs/components'
+import Taro, { usePullDownRefresh } from '@tarojs/taro'
 
 import { OfficialLessonList } from '@/components/OfficialLessonList/OfficialLessonList'
 import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
@@ -7,6 +8,10 @@ const INDEX_BG_SRC = INDEX_PAGE_IMAGES.bg
 const COVER_SRC = INDEX_PAGE_IMAGES.writingCover
 
 export default function PlanCourseDetailPage() {
+  usePullDownRefresh(() => {
+    void Taro.stopPullDownRefresh()
+  })
+
   return (
     <View className='relative box-border flex h-screen w-full flex-col overflow-hidden bg-white'>
       <View className='pointer-events-none absolute left-0 top-0 z-0 h-[360px] w-full overflow-hidden'>

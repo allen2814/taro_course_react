@@ -13,6 +13,23 @@ function num(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v)
+}
+
+function parseContactInfo(v: unknown): Record<string, unknown> | undefined {
+  if (isRecord(v)) return v
+  if (typeof v !== 'string') return undefined
+  const s = v.trim()
+  if (!s) return undefined
+  try {
+    const parsed = JSON.parse(s) as unknown
+    return isRecord(parsed) ? parsed : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * 课程详情 `GET /v1/course/courseInfo`，query：`course_id`
  */
@@ -138,6 +155,8 @@ export type CourseDetailViewModel = {
   /** 原价/划线价（含 0，与接口 `price` 一致） */
   listPrice: number
   metaLine: string
+  /** 课程联系信息（含 `wechat_link`） */
+  contactInfo?: Record<string, unknown>
   bannerUrls: string[]
   chapters: OfficialLessonRow[]
 }
@@ -169,6 +188,7 @@ export function courseInfoToViewModel(info: Record<string, unknown>): CourseDeta
   }
   const metaLine = parts.join(' · ')
   const isPurchased = !!info.is_purchased
+  const contactInfo = parseContactInfo(info.contact_info)
 
   return {
     title,
@@ -180,6 +200,7 @@ export function courseInfoToViewModel(info: Record<string, unknown>): CourseDeta
     salePrice,
     listPrice,
     metaLine,
+    contactInfo,
     bannerUrls: pickCourseDetailBannerUrls(info),
     chapters: parseChapterInfoToLessonRows(info.chapter_info, isPurchased),
   }

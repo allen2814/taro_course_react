@@ -16,7 +16,10 @@ export type MyCourseListQuery = {
  * 我的课程列表。
  * Query：`type`、`page`、`pageSize`（小程序 GET 的 `data` 会序列化为 query）。
  */
-export async function fetchMyCourseList(params: MyCourseListQuery) {
+export async function fetchMyCourseList(
+  params: MyCourseListQuery,
+  opts?: { authRedirectOnMissingToken?: boolean },
+) {
   const page = params.page ?? 1
   const pageSize = params.pageSize ?? 10
   return httpRequest({
@@ -27,6 +30,7 @@ export async function fetchMyCourseList(params: MyCourseListQuery) {
       page,
       pageSize,
     },
+    authRedirectOnMissingToken: opts?.authRedirectOnMissingToken,
   })
 }
 

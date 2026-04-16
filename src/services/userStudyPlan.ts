@@ -20,6 +20,10 @@ export type UserStudyPlanRow = {
   is_free: number
   /** 1 已购买（与课程详情 `is_purchased` 一致） */
   is_purchased?: number
+  /** 与详情 `sale_price` 一致，用于「去购买」判断金额 */
+  sale_price?: number
+  /** `{ wechat_link }` 与课程详情 `contact_info` 一致 */
+  contact_info?: Record<string, unknown>
   publish_time: string
   class_start_time: string
   created_at?: string
@@ -90,7 +94,10 @@ export type UserStudyPlanQuery = {
  * 某日学习计划列表。
  * 文档若为「GET + multipart/form-data」：小程序端 GET 的 `data` 会作为 **query** 传递，字段名与表单一致。
  */
-export async function fetchUserStudyPlan(params: UserStudyPlanQuery) {
+export async function fetchUserStudyPlan(
+  params: UserStudyPlanQuery,
+  opts?: { authRedirectOnMissingToken?: boolean },
+) {
   const page = params.page ?? 1
   const pageSize = params.pageSize ?? 10
   return httpRequest({
@@ -103,5 +110,6 @@ export async function fetchUserStudyPlan(params: UserStudyPlanQuery) {
       month: params.month,
       day: params.day,
     },
+    authRedirectOnMissingToken: opts?.authRedirectOnMissingToken,
   })
 }

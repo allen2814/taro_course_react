@@ -7,7 +7,7 @@ import { INDEX_PAGE_IMAGES } from '@/constants/indexImages'
 import { navigateToAgreementWebView } from '@/utils/agreementWebView'
 import { LoginSilentSkeleton } from '@/components/PageSkeleton/PageSkeleton'
 import { isWechatMiniProgramRuntime } from '@/utils/loginEntryPath'
-import { reLaunchToAppHome } from '@/utils/navigateHome'
+import { navigateBackAfterLoginOrFallbackHome, reLaunchToAppHome } from '@/utils/navigateHome'
 import {
   completeWechatLoginWithOpenidAndPhoneFromEvent,
   runSilentWechatLoginOnLoginPageEnter,
@@ -79,7 +79,7 @@ export default function WechatLoginPage() {
   }, [applySilentResult])
 
   const goHome = useCallback(() => {
-    reLaunchToAppHome()
+    navigateBackAfterLoginOrFallbackHome()
   }, [])
 
   const cancelLogin = useCallback(() => {

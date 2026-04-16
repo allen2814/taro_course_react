@@ -83,7 +83,10 @@ export function getMonthDateRangeISO(year: number, month1to12: number): {
  *
  * 若后端只认 multipart 正文，请改用 {@link fetchStudyPlanDatesMultipartPost}（POST 同路径）。
  */
-export async function fetchStudyPlanDates(params: { start_date: string; end_date: string }) {
+export async function fetchStudyPlanDates(
+  params: { start_date: string; end_date: string },
+  opts?: { authRedirectOnMissingToken?: boolean },
+) {
   return httpRequest({
     url: STUDY_PLAN_DATES_PATH,
     method: 'GET',
@@ -91,6 +94,7 @@ export async function fetchStudyPlanDates(params: { start_date: string; end_date
       start_date: params.start_date,
       end_date: params.end_date,
     },
+    authRedirectOnMissingToken: opts?.authRedirectOnMissingToken,
   })
 }
 

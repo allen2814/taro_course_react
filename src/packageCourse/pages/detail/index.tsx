@@ -1,7 +1,7 @@
 import { Image, ScrollView, Text, View } from '@tarojs/components'
 import { Swiper, SwiperItem } from '@nutui/nutui-react-taro'
-import Taro, { getCurrentInstance } from '@tarojs/taro'
-import { useCallback, useEffect, useState } from 'react'
+import Taro, { getCurrentInstance, usePullDownRefresh } from '@tarojs/taro'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { OfficialLessonList } from '@/components/OfficialLessonList/OfficialLessonList'
 import { PageLoadFailureHint } from '@/components/PageLoadFailureHint/PageLoadFailureHint'
@@ -31,16 +31,28 @@ export default function CourseDetailPage() {
   const [reloadTick, setReloadTick] = useState(0)
   const [vm, setVm] = useState<CourseDetailViewModel | null>(null)
   const { openPurchase, purchaseModal } = useCoursePurchaseModal()
+  const pullRefreshPendingRef = useRef(false)
 
   const retryLoad = useCallback(() => {
     setReloadTick((n) => n + 1)
   }, [])
+
+  usePullDownRefresh(() => {
+    pullRefreshPendingRef.current = true
+    void Taro.showNavigationBarLoading()
+    setReloadTick((n) => n + 1)
+  })
 
   useEffect(() => {
     const courseId = getCurrentInstance()?.router?.params?.id ?? ''
     if (!courseId) {
       setLoading(false)
       setLoadError('缺少课程参数')
+      if (pullRefreshPendingRef.current) {
+        pullRefreshPendingRef.current = false
+        void Taro.hideNavigationBarLoading()
+        void Taro.stopPullDownRefresh()
+      }
       return
     }
     const base = getApiBaseUrl()
@@ -49,6 +61,11 @@ export default function CourseDetailPage() {
       setLoadError(
         '未配置接口地址：请在 .env.development 中设置 TARO_APP_API_BASE（无尾斜杠），保存后重新编译。',
       )
+      if (pullRefreshPendingRef.current) {
+        pullRefreshPendingRef.current = false
+        void Taro.hideNavigationBarLoading()
+        void Taro.stopPullDownRefresh()
+      }
       return
     }
     setLoading(true)
@@ -70,6 +87,11 @@ export default function CourseDetailPage() {
         setLoadError(getFriendlyRequestErrorMessage(e))
       } finally {
         setLoading(false)
+        if (pullRefreshPendingRef.current) {
+          pullRefreshPendingRef.current = false
+          void Taro.hideNavigationBarLoading()
+          void Taro.stopPullDownRefresh()
+        }
       }
     })()
   }, [reloadTick])
@@ -87,6 +109,7 @@ export default function CourseDetailPage() {
       title: vm.title,
       isPurchased: vm.isPurchased,
       salePrice: vm.salePrice,
+      contactInfo: vm.contactInfo,
       catalog: vm.chapters.map((r) => ({ id: r.id, catalogLine: r.catalogLine })),
       lessonDrafts,
     })
@@ -232,6 +255,7 @@ export default function CourseDetailPage() {
                     courseId={courseIdRoute}
                     isPurchased={vm.isPurchased}
                     salePrice={vm.salePrice}
+                    contactInfo={vm.contactInfo}
                   />
                 )}
               </View>
@@ -244,7 +268,13 @@ export default function CourseDetailPage() {
         <View className='fixed bottom-0 left-0 z-20 box-border flex h-[94px] w-full flex-col items-center justify-center bg-white shadow-[0_-2px_8px_0_rgba(181,181,181,0.3)]'>
           <View
             className='box-border flex h-[41px] w-[334px] items-center justify-center rounded-[20.5px] bg-[#FF5730]'
-            onClick={() => openPurchase({ priceAmount: vm.salePrice, courseId: courseIdRoute })}
+            onClick={() =>
+              openPurchase({
+                priceAmount: vm.salePrice,
+                courseId: courseIdRoute,
+                contactInfo: vm.contactInfo,
+              })
+            }
           >
             <Text className='text-[17px] font-bold leading-none text-white'>去购买</Text>
           </View>
