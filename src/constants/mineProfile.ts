@@ -1,6 +1,9 @@
 export const MINE_PROFILE = {
   /** 内容区顶边距屏幕顶部 */
   regionTop: 104,
+  /** 未登录默认头像 */
+  defaultAvatar:
+    'http://oss-api-audio.zuidie.net/h5/acitve_26/xs/875a6592d07fc00d48ea33b264b39e80/4d0b5db2d100ae95d42685fe963fcba8.png',
   avatar:
     'http://oss-api-audio.zuidie.net/h5/acitve_26/xs/875a6592d07fc00d48ea33b264b39e80/4d0b5db2d100ae95d42685fe963fcba8.png',
   copyIdIcon:

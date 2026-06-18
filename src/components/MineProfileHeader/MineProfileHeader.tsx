@@ -3,7 +3,12 @@ import Taro from '@tarojs/taro'
 
 import { MINE_PROFILE } from '@/constants/mineProfile'
 
-export function MineProfileHeader() {
+type MineProfileHeaderProps = {
+  isLoggedIn: boolean
+  onLoginClick?: () => void
+}
+
+export function MineProfileHeader({ isLoggedIn, onLoginClick }: MineProfileHeaderProps) {
   const handleCopyId = () => {
     void Taro.setClipboardData({
       data: MINE_PROFILE.userId,
@@ -11,6 +16,24 @@ export function MineProfileHeader() {
         void Taro.showToast({ title: 'ID 已复制', icon: 'success' })
       },
     })
+  }
+
+  if (!isLoggedIn) {
+    return (
+      <View
+        className='box-border flex w-full flex-row items-center'
+        onClick={() => onLoginClick?.()}
+      >
+        <Image
+          className='block h-[70px] w-[70px] shrink-0 rounded-full'
+          src={MINE_PROFILE.defaultAvatar}
+          mode='aspectFill'
+        />
+        <Text className='ml-[20px] text-[19px] font-medium leading-normal text-[#f7f7f7]'>
+          点击登录
+        </Text>
+      </View>
+    )
   }
 
   return (
