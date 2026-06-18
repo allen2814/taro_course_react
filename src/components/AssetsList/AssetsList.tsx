@@ -42,8 +42,8 @@ export function AssetsListItem({ item }: AssetsListItemProps) {
         <Text className='mt-[4px] text-[13px] font-normal leading-normal text-[#8d8c91]'>
           {item.meta}
         </Text>
-        <View className='mt-[16px] box-border self-start rounded-[44px] bg-[#00000033] px-[8px] py-[4px]'>
-          <Text className='text-[11px] font-normal leading-normal text-[#d0d0d0]'>
+        <View className='mt-[16px] box-border flex flex-row items-center justify-center self-start rounded-[44px] bg-[#00000033] px-[8px] py-[4px]'>
+          <Text className='text-center text-[11px] font-normal leading-normal text-[#d0d0d0]'>
             {item.updatedLabel}
           </Text>
         </View>
