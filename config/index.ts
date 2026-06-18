@@ -1,10 +1,50 @@
+import fs from 'fs'
 import path from 'path'
 import tailwindcss from '@tailwindcss/postcss'
 import { defineConfig, type UserConfigExport } from '@tarojs/cli'
+import type { Plugin } from 'vite'
 import { UnifiedViteWeappTailwindcssPlugin } from 'weapp-tailwindcss/vite'
 
 import devConfig from './dev'
 import prodConfig from './prod'
+
+/** Taro Vite 将样式打到 app.wxss，页面级 wxss 缺失时微信热重载会报 ENOENT */
+function ensureWeappPageWxssPlugin(): Plugin {
+  const ensurePageWxss = (outDir: string) => {
+    const pagesDir = path.join(outDir, 'pages')
+    if (!fs.existsSync(pagesDir)) return
+
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name)
+        if (entry.isDirectory()) {
+          walk(fullPath)
+          continue
+        }
+        if (!entry.name.endsWith('.json')) continue
+
+        const wxssPath = fullPath.replace(/\.json$/, '.wxss')
+        if (!fs.existsSync(wxssPath)) {
+          fs.writeFileSync(wxssPath, '')
+        }
+      }
+    }
+
+    walk(pagesDir)
+  }
+
+  return {
+    name: 'ensure-weapp-page-wxss',
+    writeBundle(options) {
+      if (process.env.TARO_ENV !== 'weapp') return
+      ensurePageWxss(options.dir ?? 'dist')
+    },
+    closeBundle() {
+      if (process.env.TARO_ENV !== 'weapp') return
+      ensurePageWxss(path.resolve(__dirname, '..', 'dist'))
+    },
+  }
+}
 
 // https://taro-docs.jd.com/docs/next/config#defineconfig-辅助函数
 export default defineConfig<'vite'>(async (merge) => {
@@ -82,6 +122,7 @@ export default defineConfig<'vite'>(async (merge) => {
           injectAdditionalCssVarScope: true,
           cssEntries: [path.resolve(__dirname, '../src/app.css')],
         }),
+        ensureWeappPageWxssPlugin(),
       ],
     },
     mini: {

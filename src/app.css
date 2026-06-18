@@ -11,4 +11,6 @@ page,
 body {
   font-family: "Source Han Sans CN", "Source Han Sans SC", "Noto Sans SC", "PingFang SC",
     "Microsoft YaHei", sans-serif;
+  height: 100%;
+  background-color: #000;
 }

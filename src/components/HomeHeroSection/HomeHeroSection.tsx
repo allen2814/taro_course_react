@@ -1,0 +1,28 @@
+import { Text, View } from '@tarojs/components'
+
+import { HomeCoverCarousel } from '@/components/HomeCoverCarousel/HomeCoverCarousel'
+import { HOME_CAROUSEL } from '@/constants/homeCarousel'
+
+const { regionTop } = HOME_CAROUSEL
+
+export function HomeHeroSection() {
+  return (
+    <View className='absolute left-0 box-border w-full' style={{ top: `${regionTop}px` }}>
+      <HomeCoverCarousel />
+
+      <View className='mt-[16px] box-border flex w-full flex-col self-stretch px-[16px]'>
+        <Text className='self-stretch text-center text-[25px] font-medium leading-normal text-[#f7f7f7]'>
+          一句话生成你的短剧
+        </Text>
+
+        <Text className='mt-[12px] self-stretch text-center text-[13px] font-normal leading-[18.2px] text-[#d0d0d0]'>
+          无需专业剪辑知识{'\n'}AI 自动完成剧本、角色一致性及超清渲染
+        </Text>
+
+        <View className='mx-auto mt-[30px] box-border flex h-[52px] w-[250px] items-center justify-center rounded-[26px] [background:linear-gradient(90deg,#667AFF_0%,#8B39FF_100%)]'>
+          <Text className='text-[15px] font-bold leading-normal text-white'>立即开启新故事</Text>
+        </View>
+      </View>
+    </View>
+  )
+}
