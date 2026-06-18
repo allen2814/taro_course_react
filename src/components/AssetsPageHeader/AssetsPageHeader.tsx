@@ -1,0 +1,58 @@
+import { Image, Text, View } from '@tarojs/components'
+
+import { ASSETS_PAGE, type AssetSortOrder, getSortLabel } from '@/constants/assetsPage'
+
+type AssetsPageHeaderProps = {
+  sortOrder: AssetSortOrder
+  onSortToggle: () => void
+}
+
+export function AssetsPageHeader({ sortOrder, onSortToggle }: AssetsPageHeaderProps) {
+  const { filterIconSize, searchIconSize, icons } = ASSETS_PAGE
+
+  return (
+    <View className='box-border w-full'>
+      <Text className='block text-center text-[17px] font-medium leading-[22.1px] text-[#f7f7f7]'>
+        资产
+      </Text>
+
+      <View className='mt-[20px] box-border flex w-full flex-row items-center justify-between'>
+        <View className='box-border flex flex-row items-center gap-[8px]'>
+          <View className='box-border flex flex-row items-center gap-[6px] rounded-[29px] bg-[#ffffff26] px-[12px] py-[6px]'>
+            <Text className='text-[11px] font-normal leading-normal text-[#f7f7f7]'>全部状态</Text>
+            <Image
+              className='block shrink-0'
+              style={{ width: `${filterIconSize}px`, height: `${filterIconSize}px` }}
+              src={icons.statusArrow}
+              mode='aspectFit'
+            />
+          </View>
+
+          <View
+            className='box-border flex flex-row items-center gap-[6px] rounded-[29px] bg-[#ffffff26] px-[12px] py-[6px]'
+            onClick={onSortToggle}
+          >
+            <Text className='text-[11px] font-normal leading-normal text-[#f7f7f7]'>
+              {getSortLabel(sortOrder)}
+            </Text>
+            <Image
+              className='block shrink-0'
+              style={{ width: `${filterIconSize}px`, height: `${filterIconSize}px` }}
+              src={icons.sort}
+              mode='aspectFit'
+            />
+          </View>
+        </View>
+
+        <View className='box-border shrink-0'>
+          <Image
+            className='block'
+            style={{ width: `${searchIconSize}px`, height: `${searchIconSize}px` }}
+            src={icons.search}
+            mode='aspectFit'
+          />
+        </View>
+      </View>
+    </View>
+  )
+}
