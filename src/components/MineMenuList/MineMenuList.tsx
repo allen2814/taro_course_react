@@ -1,8 +1,22 @@
 import { Image, Text, View } from '@tarojs/components'
+import Taro from '@tarojs/taro'
 
+import { DOWNLOAD_RECORD_PAGE } from '@/constants/downloadRecord'
+import { HISTORY_RECORD_PAGE } from '@/constants/historyRecord'
 import { MINE_MENU_LIST } from '@/constants/mineProfile'
 
+const MENU_ITEM_PATH: Partial<Record<string, string>> = {
+  history: HISTORY_RECORD_PAGE.path,
+  download: DOWNLOAD_RECORD_PAGE.path,
+}
+
 export function MineMenuList() {
+  const handleItemClick = (id: string) => {
+    const path = MENU_ITEM_PATH[id]
+    if (path) {
+      void Taro.navigateTo({ url: path })
+    }
+  }
   const {
     width,
     height,
@@ -42,7 +56,10 @@ export function MineMenuList() {
               }}
             />
           ) : null}
-          <View className='box-border flex w-full flex-row items-center justify-between'>
+          <View
+            className='box-border flex w-full flex-row items-center justify-between'
+            onClick={() => handleItemClick(item.id)}
+          >
             <View className='box-border flex min-w-0 flex-1 flex-row items-center'>
               <Image
                 className='block shrink-0'

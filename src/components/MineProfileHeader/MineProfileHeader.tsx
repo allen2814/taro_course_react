@@ -2,6 +2,7 @@ import { Image, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 
 import { MINE_PROFILE } from '@/constants/mineProfile'
+import { USER_PROFILE_PAGE } from '@/constants/userProfile'
 
 type MineProfileHeaderProps = {
   isLoggedIn: boolean
@@ -16,6 +17,10 @@ export function MineProfileHeader({ isLoggedIn, onLoginClick }: MineProfileHeade
         void Taro.showToast({ title: 'ID 已复制', icon: 'success' })
       },
     })
+  }
+
+  const handleSettingsClick = () => {
+    void Taro.navigateTo({ url: USER_PROFILE_PAGE.path })
   }
 
   if (!isLoggedIn) {
@@ -62,7 +67,7 @@ export function MineProfileHeader({ isLoggedIn, onLoginClick }: MineProfileHeade
           </View>
         </View>
       </View>
-      <View className='ml-[12px] box-border shrink-0'>
+      <View className='ml-[12px] box-border shrink-0' onClick={handleSettingsClick}>
         <Image
           className='block h-[35px] w-[35px]'
           src={MINE_PROFILE.settingsIcon}
