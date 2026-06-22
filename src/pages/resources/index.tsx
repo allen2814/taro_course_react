@@ -1,26 +1,65 @@
 import { Image, ScrollView, View } from '@tarojs/components'
+import Taro from '@tarojs/taro'
 import { useMemo, useState } from 'react'
 
+import { AssetsEmpty } from '@/components/AssetsEmpty/AssetsEmpty'
+import { AssetsFilterPopup } from '@/components/AssetsFilterPopup/AssetsFilterPopup'
 import { AssetsList } from '@/components/AssetsList/AssetsList'
 import { AssetsPageHeader } from '@/components/AssetsPageHeader/AssetsPageHeader'
+import { CreateModePopup } from '@/components/CreateModePopup/CreateModePopup'
 import { MainLayout } from '@/components/MainLayout/MainLayout'
+import {
+  DEFAULT_ASSET_MODE_FILTER,
+  DEFAULT_ASSET_STATUS_FILTER,
+  type AssetModeFilter,
+  type AssetStatusFilter,
+} from '@/constants/assetsFilter'
 import {
   ASSETS_PAGE,
   MOCK_ASSET_ITEMS,
   sortAssetItems,
   type AssetSortOrder,
 } from '@/constants/assetsPage'
+import { ASSET_SEARCH_PAGE } from '@/constants/assetSearch'
+import { STORY_CREATE_PAGE } from '@/constants/pageHeader'
 
 export default function ResourcesPage() {
   const [sortOrder, setSortOrder] = useState<AssetSortOrder>('desc')
+  const [statusFilter, setStatusFilter] = useState<AssetStatusFilter>(DEFAULT_ASSET_STATUS_FILTER)
+  const [modeFilter, setModeFilter] = useState<AssetModeFilter>(DEFAULT_ASSET_MODE_FILTER)
+  const [filterPopupVisible, setFilterPopupVisible] = useState(false)
+  const [createModePopupVisible, setCreateModePopupVisible] = useState(false)
 
   const sortedItems = useMemo(
     () => sortAssetItems(MOCK_ASSET_ITEMS, sortOrder),
     [sortOrder],
   )
 
+  const hasAssets = sortedItems.length > 0
+
+  const navigateToCreate = () => {
+    void Taro.navigateTo({ url: STORY_CREATE_PAGE.path })
+  }
+
   const handleSortToggle = () => {
     setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+  }
+
+  const handleFabClick = () => {
+    if (hasAssets) {
+      setCreateModePopupVisible(true)
+      return
+    }
+    navigateToCreate()
+  }
+
+  const handleSearchOpen = () => {
+    void Taro.navigateTo({ url: ASSET_SEARCH_PAGE.path })
+  }
+
+  const handleFilterConfirm = (status: AssetStatusFilter, mode: AssetModeFilter) => {
+    setStatusFilter(status)
+    setModeFilter(mode)
   }
 
   const { fabSize, fabBottom, fabRight, icons } = ASSETS_PAGE
@@ -32,29 +71,56 @@ export default function ResourcesPage() {
           className='absolute left-0 box-border flex h-full w-full flex-col'
           style={{ top: `${ASSETS_PAGE.regionTop}px` }}
         >
-          <AssetsPageHeader sortOrder={sortOrder} onSortToggle={handleSortToggle} />
+          <AssetsPageHeader
+            sortOrder={sortOrder}
+            statusFilter={statusFilter}
+            onSortToggle={handleSortToggle}
+            onStatusFilterOpen={() => setFilterPopupVisible(true)}
+            onSearchOpen={handleSearchOpen}
+          />
           <ScrollView scrollY className='mt-[20px] box-border w-full flex-1 px-[16px]' style={{ minHeight: 0 }}>
-            <AssetsList items={sortedItems} />
-            <View className='h-[180px]' />
+            {hasAssets ? (
+              <>
+                <AssetsList items={sortedItems} />
+                <View className='h-[180px]' />
+              </>
+            ) : (
+              <View className='box-border flex min-h-[480px] flex-col items-center justify-center pb-[180px]'>
+                <AssetsEmpty onStartStory={navigateToCreate} />
+              </View>
+            )}
           </ScrollView>
         </View>
       </MainLayout>
 
-      <View
-        className='fixed z-[50] box-border'
-        style={{
-          bottom: `${fabBottom}px`,
-          right: `${fabRight}px`,
-          width: `${fabSize}px`,
-          height: `${fabSize}px`,
-        }}
-      >
-        <Image
-          className='block h-full w-full'
-          src={icons.addFab}
-          mode='aspectFit'
-        />
-      </View>
+      {hasAssets ? (
+        <View
+          className='fixed z-[50] box-border'
+          style={{
+            bottom: `${fabBottom}px`,
+            right: `${fabRight}px`,
+            width: `${fabSize}px`,
+            height: `${fabSize}px`,
+          }}
+          onClick={handleFabClick}
+        >
+          <Image className='block h-full w-full' src={icons.addFab} mode='aspectFit' />
+        </View>
+      ) : null}
+
+      <AssetsFilterPopup
+        visible={filterPopupVisible}
+        status={statusFilter}
+        mode={modeFilter}
+        onClose={() => setFilterPopupVisible(false)}
+        onConfirm={handleFilterConfirm}
+      />
+
+      <CreateModePopup
+        visible={createModePopupVisible}
+        onClose={() => setCreateModePopupVisible(false)}
+        onNavigateCreate={navigateToCreate}
+      />
     </View>
   )
 }

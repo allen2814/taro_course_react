@@ -1,5 +1,11 @@
 export default defineAppConfig({
-  pages: ['pages/index/index', 'pages/resources/index', 'pages/mine/index', 'pages/webview/index'],
+  pages: [
+    'pages/index/index',
+    'pages/resources/index',
+    'pages/mine/index',
+    'pages/webview/index',
+    'pages/search/index',
+  ],
   subPackages: [
     {
       root: 'subPackages',
