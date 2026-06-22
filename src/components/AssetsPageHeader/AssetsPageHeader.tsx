@@ -1,5 +1,6 @@
 import { Image, Text, View } from '@tarojs/components'
 
+import { PageNavHeader } from '@/components/PageNavHeader/PageNavHeader'
 import { ASSETS_PAGE, type AssetSortOrder, getSortLabel } from '@/constants/assetsPage'
 
 type AssetsPageHeaderProps = {
@@ -12,11 +13,9 @@ export function AssetsPageHeader({ sortOrder, onSortToggle }: AssetsPageHeaderPr
 
   return (
     <View className='box-border w-full'>
-      <Text className='block text-center text-[17px] font-medium leading-[22.1px] text-[#f7f7f7]'>
-        资产
-      </Text>
+      <PageNavHeader title='资产' showBack={false} />
 
-      <View className='mt-[20px] box-border flex w-full flex-row items-center justify-between'>
+      <View className='mt-[20px] box-border flex w-full flex-row items-center justify-between px-[16px]'>
         <View className='box-border flex flex-row items-center gap-[8px]'>
           <View className='box-border flex flex-row items-center gap-[6px] rounded-[29px] bg-[#ffffff26] px-[12px] py-[6px]'>
             <Text className='text-[11px] font-normal leading-normal text-[#f7f7f7]'>全部状态</Text>

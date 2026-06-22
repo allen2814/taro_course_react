@@ -1,0 +1,25 @@
+import { CREATE_STORY_PAGE } from '@/constants/createStory'
+
+export const CUSTOM_ART_STYLE_PAGE = {
+  path: '/subPackages/create/customStyle/index',
+  title: '新建自定义风格',
+  background: CREATE_STORY_PAGE.background,
+  paddingX: 16,
+  headerToContentGap: 20,
+  sectionGap: 24,
+  contentWidth: CREATE_STORY_PAGE.contentWidth,
+  fieldBackground: CREATE_STORY_PAGE.fieldBackground,
+  fieldRadius: CREATE_STORY_PAGE.fieldRadius,
+  nameFieldHeight: 52,
+  nameFieldPadding: 16,
+  namePlaceholder: '给这个风格取个名字吧~',
+  descriptionFieldHeight: 170,
+  descriptionFieldPaddingY: 12,
+  descriptionFieldPaddingX: 16,
+  descriptionPlaceholder: '描述你想要的美术风格，如：随机噪点、胶片质感、复古怀旧...',
+  footerBottom: 50,
+  confirmButtonHeight: 52,
+  confirmButtonRadius: 26,
+  confirmBackground: '#6366F1',
+  cancelToConfirmGap: 16,
+} as const

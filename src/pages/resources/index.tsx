@@ -29,11 +29,11 @@ export default function ResourcesPage() {
     <View className='relative box-border h-screen w-full'>
       <MainLayout activeTab='resources'>
         <View
-          className='absolute left-0 box-border flex h-full w-full flex-col px-[16px]'
+          className='absolute left-0 box-border flex h-full w-full flex-col'
           style={{ top: `${ASSETS_PAGE.regionTop}px` }}
         >
           <AssetsPageHeader sortOrder={sortOrder} onSortToggle={handleSortToggle} />
-          <ScrollView scrollY className='mt-[20px] box-border w-full flex-1' style={{ minHeight: 0 }}>
+          <ScrollView scrollY className='mt-[20px] box-border w-full flex-1 px-[16px]' style={{ minHeight: 0 }}>
             <AssetsList items={sortedItems} />
             <View className='h-[180px]' />
           </ScrollView>

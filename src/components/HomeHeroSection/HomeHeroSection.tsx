@@ -1,11 +1,17 @@
 import { Text, View } from '@tarojs/components'
+import Taro from '@tarojs/taro'
 
 import { HomeCoverCarousel } from '@/components/HomeCoverCarousel/HomeCoverCarousel'
 import { HOME_CAROUSEL } from '@/constants/homeCarousel'
+import { STORY_CREATE_PAGE } from '@/constants/pageHeader'
 
 const { regionTop } = HOME_CAROUSEL
 
 export function HomeHeroSection() {
+  const handleStartStory = () => {
+    void Taro.navigateTo({ url: STORY_CREATE_PAGE.path })
+  }
+
   return (
     <View className='absolute left-0 box-border w-full' style={{ top: `${regionTop}px` }}>
       <HomeCoverCarousel />
@@ -19,7 +25,10 @@ export function HomeHeroSection() {
           无需专业剪辑知识{'\n'}AI 自动完成剧本、角色一致性及超清渲染
         </Text>
 
-        <View className='mx-auto mt-[30px] box-border flex h-[52px] w-[250px] items-center justify-center rounded-[26px] [background:linear-gradient(90deg,#667AFF_0%,#8B39FF_100%)]'>
+        <View
+          className='mx-auto mt-[30px] box-border flex h-[52px] w-[250px] items-center justify-center rounded-[26px] [background:linear-gradient(90deg,#667AFF_0%,#8B39FF_100%)]'
+          onClick={handleStartStory}
+        >
           <Text className='text-[15px] font-bold leading-normal text-white'>立即开启新故事</Text>
         </View>
       </View>
