@@ -11,10 +11,9 @@ import prodConfig from './prod'
 /** Taro Vite 将样式打到 app.wxss，页面级 wxss 缺失时微信热重载会报 ENOENT */
 function ensureWeappPageWxssPlugin(): Plugin {
   const ensurePageWxss = (outDir: string) => {
-    const pagesDir = path.join(outDir, 'pages')
-    if (!fs.existsSync(pagesDir)) return
-
     const walk = (dir: string) => {
+      if (!fs.existsSync(dir)) return
+
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const fullPath = path.join(dir, entry.name)
         if (entry.isDirectory()) {
@@ -30,7 +29,8 @@ function ensureWeappPageWxssPlugin(): Plugin {
       }
     }
 
-    walk(pagesDir)
+    walk(path.join(outDir, 'pages'))
+    walk(path.join(outDir, 'subPackages'))
   }
 
   return {

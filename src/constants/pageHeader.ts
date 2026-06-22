@@ -10,3 +10,7 @@ export const STORY_CREATE_PAGE = {
   title: '短片制作',
   path: '/subPackages/create/index',
 } as const
+
+export const WEBVIEW_PAGE = {
+  path: '/subPackages/webview/index',
+} as const

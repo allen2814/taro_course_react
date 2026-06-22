@@ -1,7 +1,7 @@
 import { CREATE_STORY_PAGE } from '@/constants/createStory'
 
 export const ASSET_SEARCH_PAGE = {
-  path: '/pages/search/index',
+  path: '/subPackages/search/index',
   title: '搜索',
   background: CREATE_STORY_PAGE.background,
   paddingX: 16,

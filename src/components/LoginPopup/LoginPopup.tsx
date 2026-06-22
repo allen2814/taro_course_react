@@ -10,9 +10,11 @@ type LoginPopupProps = {
   onLoginSuccess?: () => void
 }
 
+import { WEBVIEW_PAGE } from '@/constants/pageHeader'
+
 function openAgreementPage(url: string) {
   void Taro.navigateTo({
-    url: `/pages/webview/index?url=${encodeURIComponent(url)}`,
+    url: `${WEBVIEW_PAGE.path}?url=${encodeURIComponent(url)}`,
   })
 }
 

@@ -11,7 +11,10 @@ export function AssetsEmpty({ onStartStory }: AssetsEmptyProps) {
     <EmptyState
       action={{ label: '开启故事', onClick: onStartStory }}
       content={
-        <Text className='block w-full text-center text-[14px] font-normal leading-normal text-[#8d8c91]'>
+        <Text
+          className='text-[14px] font-normal leading-normal text-[#8d8c91]'
+          style={{ width: '100%', textAlign: 'center' }}
+        >
           暂无资产
         </Text>
       }

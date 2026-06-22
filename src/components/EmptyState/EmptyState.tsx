@@ -23,7 +23,10 @@ export function EmptyState({ children, content, action }: EmptyStateProps) {
         src={image}
         mode='aspectFit'
       />
-      <View style={{ marginTop: `${imageToContentGap}px` }} className='w-full'>
+      <View
+        className='box-border flex w-full flex-col items-center'
+        style={{ marginTop: `${imageToContentGap}px` }}
+      >
         {content ?? children}
       </View>
       {action ? (
