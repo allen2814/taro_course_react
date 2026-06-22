@@ -11,6 +11,7 @@ export default defineAppConfig({
         'profile/index',
         'history/index',
         'download/index',
+        'pointsRecharge/index',
       ],
     },
   ],
