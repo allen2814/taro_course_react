@@ -1,16 +1,27 @@
 import { Image, Text, Textarea, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
+import { useEffect, useRef, useState } from 'react'
 
 import { Banner } from '@/components/Banner/Banner'
+import { LottieAnimation } from '@/components/LottieAnimation/LottieAnimation'
+import { ScriptAiUndoConfirmPopup } from '@/components/ScriptAiUndoConfirmPopup/ScriptAiUndoConfirmPopup'
 import { CREATE_STORY_PAGE } from '@/constants/createStory'
-import { CREATE_STORY_SCRIPT_STEP } from '@/constants/createStoryScript'
+import { CREATE_STORY_SCRIPT_STEP, simulateAiScriptOptimize } from '@/constants/createStoryScript'
+import { LOTTIE_ANIMATIONS } from '@/constants/lottieAnimations'
 
 type CreateStoryScriptStepProps = {
   scriptContent: string
   onScriptChange: (value: string) => void
 }
 
+type AiOptimizeStatus = 'idle' | 'optimizing' | 'optimized'
+
 export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateStoryScriptStepProps) {
+  const [aiStatus, setAiStatus] = useState<AiOptimizeStatus>('idle')
+  const [contentBeforeOptimize, setContentBeforeOptimize] = useState('')
+  const [undoConfirmVisible, setUndoConfirmVisible] = useState(false)
+  const optimizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
   const {
     dividerToContentGap,
     paddingX,
@@ -23,6 +34,12 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
     toolbarButtonGap,
     aiOptimizeWidth,
     aiOptimizeHeight,
+    aiOptimizeDuration,
+    undoButtonSize,
+    undoButtonGap,
+    loadingGifSize,
+    aiOptimizingBorderColor,
+    aiOptimizingShadow,
     placeholder,
     tip,
     icons,
@@ -30,7 +47,18 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
 
   const { contentWidth, fieldRadius, fieldBackground } = CREATE_STORY_PAGE
 
+  useEffect(() => {
+    return () => {
+      if (optimizeTimerRef.current) {
+        clearTimeout(optimizeTimerRef.current)
+      }
+    }
+  }, [])
+
   const handleQuickPaste = () => {
+    if (aiStatus === 'optimizing') {
+      return
+    }
     void Taro.getClipboardData({
       success: (result) => {
         const pasted = result.data?.trim()
@@ -38,6 +66,7 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
           void Taro.showToast({ title: '剪贴板为空', icon: 'none' })
           return
         }
+        setAiStatus('idle')
         onScriptChange(pasted.slice(0, maxLength))
       },
       fail: () => {
@@ -47,11 +76,103 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
   }
 
   const handleClear = () => {
+    if (aiStatus === 'optimizing') {
+      return
+    }
+    setAiStatus('idle')
+    setContentBeforeOptimize('')
     onScriptChange('')
   }
 
   const handleAiOptimize = () => {
-    void Taro.showToast({ title: 'AI优化即将上线', icon: 'none' })
+    if (aiStatus === 'optimizing') {
+      return
+    }
+    if (!scriptContent.trim()) {
+      void Taro.showToast({ title: '请先输入剧本内容', icon: 'none' })
+      return
+    }
+
+    setContentBeforeOptimize(scriptContent)
+    setAiStatus('optimizing')
+
+    optimizeTimerRef.current = setTimeout(() => {
+      onScriptChange(simulateAiScriptOptimize(scriptContent))
+      setAiStatus('optimized')
+      optimizeTimerRef.current = null
+    }, aiOptimizeDuration)
+  }
+
+  const handleUndoClick = () => {
+    setUndoConfirmVisible(true)
+  }
+
+  const handleConfirmUndo = () => {
+    onScriptChange(contentBeforeOptimize)
+    setAiStatus('idle')
+    setContentBeforeOptimize('')
+    setUndoConfirmVisible(false)
+  }
+
+  const handleScriptInput = (value: string) => {
+    if (aiStatus === 'optimizing') {
+      return
+    }
+    if (aiStatus === 'optimized') {
+      setAiStatus('idle')
+      setContentBeforeOptimize('')
+    }
+    onScriptChange(value)
+  }
+
+  const renderAiOptimizeButton = () => {
+    if (aiStatus === 'optimizing') {
+      return (
+        <View
+          className='box-border inline-flex shrink-0 flex-row items-center'
+          style={{
+            gap: '4px',
+            padding: '6px 12px',
+            borderRadius: '27.98px',
+            border: `2px solid ${aiOptimizingBorderColor}`,
+            boxShadow: aiOptimizingShadow,
+          }}
+        >
+          <Image
+            className='block'
+            style={{ width: '16px', height: '16px' }}
+            src={icons.aiOptimizing}
+            mode='aspectFit'
+          />
+          <Text className='text-[11px] font-normal leading-normal text-[#f7f7f7]'>AI优化中</Text>
+        </View>
+      )
+    }
+
+    return (
+      <View className='box-border flex shrink-0 flex-row items-center'>
+        <Image
+          className='block shrink-0'
+          style={{ width: `${aiOptimizeWidth}px`, height: `${aiOptimizeHeight}px` }}
+          src={icons.aiOptimize}
+          mode='aspectFit'
+          onClick={handleAiOptimize}
+        />
+        {aiStatus === 'optimized' ? (
+          <Image
+            className='block shrink-0'
+            style={{
+              width: `${undoButtonSize}px`,
+              height: `${undoButtonSize}px`,
+              marginLeft: `${undoButtonGap}px`,
+            }}
+            src={icons.aiOptimizeUndo}
+            mode='aspectFit'
+            onClick={handleUndoClick}
+          />
+        ) : null}
+      </View>
+    )
   }
 
   return (
@@ -81,17 +202,11 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
             <Text className='text-[11px] font-normal leading-normal text-[#8d8c91]'>清空</Text>
           </View>
         </View>
-        <Image
-          className='block shrink-0'
-          style={{ width: `${aiOptimizeWidth}px`, height: `${aiOptimizeHeight}px` }}
-          src={icons.aiOptimize}
-          mode='aspectFit'
-          onClick={handleAiOptimize}
-        />
+        {renderAiOptimizeButton()}
       </View>
 
       <View
-        className='relative box-border'
+        className='relative box-border overflow-hidden'
         style={{
           width: `${contentWidth}px`,
           height: `${textareaHeight}px`,
@@ -114,11 +229,25 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
           placeholderClass='text-[13px] font-normal leading-[20.8px] text-[#a5a5a5]'
           value={scriptContent}
           maxlength={maxLength}
-          onInput={(event) => onScriptChange(event.detail.value)}
+          disabled={aiStatus === 'optimizing'}
+          onInput={(event) => handleScriptInput(event.detail.value)}
         />
         <Text className='absolute bottom-[12px] right-[16px] text-[13px] font-normal leading-[20.8px] text-[#a5a5a5]'>
           {scriptContent.length}/{maxLength} 字
         </Text>
+
+        {aiStatus === 'optimizing' ? (
+          <View
+            className='absolute inset-0 z-10 box-border flex items-center justify-center'
+            style={{ backgroundColor: 'rgba(36, 36, 36, 0.72)' }}
+          >
+            <LottieAnimation
+              animationData={LOTTIE_ANIMATIONS.aiOptimize}
+              width={loadingGifSize}
+              height={loadingGifSize}
+            />
+          </View>
+        ) : null}
       </View>
 
       <View className='box-border w-full' style={{ marginTop: `${tipGap}px` }}>
@@ -127,6 +256,12 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
           <Text style={{ color: tip.contentColor }}>{tip.content}</Text>
         </Text>
       </View>
+
+      <ScriptAiUndoConfirmPopup
+        visible={undoConfirmVisible}
+        onClose={() => setUndoConfirmVisible(false)}
+        onConfirm={handleConfirmUndo}
+      />
     </View>
   )
 }

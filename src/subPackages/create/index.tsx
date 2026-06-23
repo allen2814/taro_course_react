@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ScrollView, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 
+import { CreateStoryAssetsStep } from '@/components/CreateStoryAssetsStep/CreateStoryAssetsStep'
 import { CreateStoryBasicStep } from '@/components/CreateStoryBasicStep/CreateStoryBasicStep'
 import { CreateStoryScriptFooter } from '@/components/CreateStoryScriptFooter/CreateStoryScriptFooter'
 import { CreateStoryScriptStep } from '@/components/CreateStoryScriptStep/CreateStoryScriptStep'
@@ -95,6 +96,7 @@ export default function CreateStoryPage() {
               onScriptChange={setScriptContent}
             />
           ) : null}
+          {activeStep === 2 ? <CreateStoryAssetsStep /> : null}
         </ScrollView>
 
         {activeStep === 0 ? (

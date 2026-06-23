@@ -59,6 +59,9 @@ importers:
       '@tarojs/taro':
         specifier: 4.1.11
         version: 4.1.11(@tarojs/components@4.1.11(@tarojs/helper@4.1.11(@swc/helpers@0.5.21))(@types/react@18.3.28)(postcss@8.5.9)(rollup@3.30.0))(@tarojs/helper@4.1.11(@swc/helpers@0.5.21))(@tarojs/shared@4.1.11)(@types/react@18.3.28)(postcss@8.5.9)(rollup@3.30.0)
+      lottie-miniprogram:
+        specifier: ^1.0.12
+        version: 1.0.12
       qrcode-generator:
         specifier: ^2.0.4
         version: 2.0.4
@@ -4406,6 +4409,9 @@ packages:
   loose-envify@1.4.0:
     resolution: {integrity: sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==}
     hasBin: true
+
+  lottie-miniprogram@1.0.12:
+    resolution: {integrity: sha512-2ITtXAyeDXbftvYYe5w0ayl8jTV8laylWMCdJofpka1q205NkjRNj7kX+iIZZ/YjKh1f8plWxb9gSFHkC7BLUQ==}
 
   lower-case@1.1.4:
     resolution: {integrity: sha512-2Fgx1Ycm599x+WGpIYwJOvsjmXFzTSc34IwDWALRA/8AopUKAVPwfJ+h5+f85BCp0PWmmJcWzEpxOpoXycMpdA==}
@@ -10773,6 +10779,8 @@ snapshots:
   loose-envify@1.4.0:
     dependencies:
       js-tokens: 4.0.0
+
+  lottie-miniprogram@1.0.12: {}
 
   lower-case@1.1.4: {}
 

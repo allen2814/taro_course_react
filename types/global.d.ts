@@ -1,5 +1,9 @@
 /// <reference types="@tarojs/taro" />
 
+declare module '*.json';
+
+declare module 'lottie-miniprogram';
+
 declare module '*.png';
 declare module '*.gif';
 declare module '*.jpg';

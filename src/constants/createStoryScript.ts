@@ -19,6 +19,23 @@ export const CREATE_STORY_SCRIPT_STEP = {
   toolbarButtonGap: 8,
   aiOptimizeWidth: 73,
   aiOptimizeHeight: 29,
+  aiOptimizeDuration: 5000,
+  undoButtonSize: 29,
+  undoButtonGap: 10,
+  loadingGifSize: 310,
+  aiOptimizingBorderColor: '#E6DBC7',
+  aiOptimizingShadow: '0 0 3.3px 0 #FFF',
+  undoConfirmWidth: 280,
+  undoConfirmHeight: 128,
+  undoConfirmRadius: 16,
+  undoConfirmBackground: '#242424',
+  undoConfirmPaddingY: 22,
+  undoConfirmPaddingX: 16,
+  undoConfirmButtonGap: 12,
+  undoConfirmCancelBackground: '#393939',
+  undoConfirmConfirmBackground: '#6366F1',
+  undoConfirmButtonRadius: 24,
+  undoConfirmConfirmWidth: 118,
   placeholder: `请输入或粘贴您的剧本内容...
 例如：
 [场景] 午后，宁静的咖啡馆
@@ -33,9 +50,32 @@ export const CREATE_STORY_SCRIPT_STEP = {
   icons: {
     aiOptimize:
       'http://oss-api-audio.zuidie.net/h5/drama/c532b0665be950e868a87e3610bf3879/17b8e69328df6c93570b40dd9b7785b0.png',
+    aiOptimizing:
+      'http://oss-api-audio.zuidie.net/h5/drama/1c70f09fe6727377f3e295dec48932c3/414f5b71edda9930165d0b12b4b6cd19.png',
+    aiOptimizeUndo:
+      'http://oss-api-audio.zuidie.net/h5/drama/95470bf554f739b6835092280595307d/725688570c7a28c6ea967824802d4c45.png',
     analyzeDisabled:
       'http://oss-api-audio.zuidie.net/h5/drama/0c2fc560fbc9014995c7da59d8ba3e5c/707e3435a4d4af9fbdc669c61d8cc86a.png',
     analyzeActive:
       'http://oss-api-audio.zuidie.net/h5/drama/cc6ec63552e8c7377e0529d22865569d/871646e335caf0a889b2174818aa2f91.png',
   },
 } as const
+
+export function simulateAiScriptOptimize(content: string) {
+  const trimmed = content.trim()
+  if (!trimmed) {
+    return content
+  }
+
+  const normalized = trimmed
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join('\n')
+
+  if (normalized.includes('[优化]')) {
+    return normalized
+  }
+
+  return `${normalized}\n\n[优化] 已润色场景与对白结构，便于后续分镜识别。`
+}
