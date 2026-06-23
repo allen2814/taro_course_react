@@ -1,7 +1,8 @@
 import { Image, Text, View } from '@tarojs/components'
-import Taro from '@tarojs/taro'
 import { useState } from 'react'
 
+import { AgreementCheckboxRow } from '@/components/AgreementCheckboxRow/AgreementCheckboxRow'
+import { AgreementConfirmPopup } from '@/components/AgreementConfirmPopup/AgreementConfirmPopup'
 import { LOGIN_POPUP } from '@/constants/loginPopup'
 
 type LoginPopupProps = {
@@ -10,32 +11,58 @@ type LoginPopupProps = {
   onLoginSuccess?: () => void
 }
 
-import { WEBVIEW_PAGE } from '@/constants/pageHeader'
-
-function openAgreementPage(url: string) {
-  void Taro.navigateTo({
-    url: `${WEBVIEW_PAGE.path}?url=${encodeURIComponent(url)}`,
-  })
-}
+const LOGIN_AGREEMENTS = [
+  { label: '《兔U用户协议》', url: LOGIN_POPUP.userAgreementUrl },
+  { label: '《隐私协议》', url: LOGIN_POPUP.privacyPolicyUrl },
+] as const
 
 export function LoginPopup({ visible, onClose, onLoginSuccess }: LoginPopupProps) {
   const [agreed, setAgreed] = useState(false)
+  const [popupVisible, setPopupVisible] = useState(false)
+  const [activeAgreementIndex, setActiveAgreementIndex] = useState(0)
+  const [loginAfterAgree, setLoginAfterAgree] = useState(false)
 
   if (!visible) return null
 
+  const activeAgreement = LOGIN_AGREEMENTS[activeAgreementIndex] ?? LOGIN_AGREEMENTS[0]
+
   const handleClose = () => {
     setAgreed(false)
+    setPopupVisible(false)
+    setLoginAfterAgree(false)
     onClose()
+  }
+
+  const openAgreementPopup = (index: number, triggerLoginAfter = false) => {
+    setActiveAgreementIndex(index)
+    setLoginAfterAgree(triggerLoginAfter)
+    setPopupVisible(true)
   }
 
   const handleLogin = () => {
     if (!agreed) {
-      void Taro.showToast({ title: '请先阅读并同意相关协议', icon: 'none' })
+      openAgreementPopup(0, true)
       return
     }
     onLoginSuccess?.()
     setAgreed(false)
     onClose()
+  }
+
+  const handleConfirm = () => {
+    setAgreed(true)
+    setPopupVisible(false)
+    if (loginAfterAgree) {
+      setLoginAfterAgree(false)
+      onLoginSuccess?.()
+      setAgreed(false)
+      onClose()
+    }
+  }
+
+  const handleCloseAgreementPopup = () => {
+    setLoginAfterAgree(false)
+    setPopupVisible(false)
   }
 
   const {
@@ -50,8 +77,6 @@ export function LoginPopup({ visible, onClose, onLoginSuccess }: LoginPopupProps
     checkboxUnchecked,
     checkboxChecked,
     checkboxSize,
-    userAgreementUrl,
-    privacyPolicyUrl,
   } = LOGIN_POPUP
 
   const agreementLineHeight = 18.82
@@ -115,33 +140,28 @@ export function LoginPopup({ visible, onClose, onLoginSuccess }: LoginPopupProps
           取消
         </Text>
 
-        <View className='mt-[27px] box-border flex w-full flex-row items-start'>
-          <View
-            className='box-border flex shrink-0 items-center justify-center'
-            style={{
-              width: `${checkboxSize}px`,
-              height: `${agreementLineHeight}px`,
-            }}
-            onClick={() => setAgreed((prev) => !prev)}
-          >
-            <Image
-              className='block'
-              style={{ width: `${checkboxSize}px`, height: `${checkboxSize}px` }}
-              src={agreed ? checkboxChecked : checkboxUnchecked}
-              mode='aspectFit'
-            />
-          </View>
-          <Text className='ml-[8px] min-w-0 flex-1 text-[13px] font-normal leading-[18.82px]'>
-            <Text className='text-[#a6a7af]'>我已阅读并同意</Text>
-            <Text className='text-[#6366f1]' onClick={() => openAgreementPage(userAgreementUrl)}>
-              《兔U用户协议》
-            </Text>
-            <Text className='text-[#6366f1]' onClick={() => openAgreementPage(privacyPolicyUrl)}>
-              《隐私协议》
-            </Text>
-          </Text>
+        <View className='mt-[27px] box-border w-full'>
+          <AgreementCheckboxRow
+            agreed={agreed}
+            checkboxUnchecked={checkboxUnchecked}
+            checkboxChecked={checkboxChecked}
+            checkboxSize={checkboxSize}
+            agreementLineHeight={agreementLineHeight}
+            agreements={[...LOGIN_AGREEMENTS]}
+            centered={false}
+            onToggle={() => setAgreed((prev) => !prev)}
+            onAgreementClick={(index) => openAgreementPopup(index, false)}
+          />
         </View>
       </View>
+
+      <AgreementConfirmPopup
+        visible={popupVisible}
+        title={activeAgreement.label}
+        agreementUrl={activeAgreement.url}
+        onClose={handleCloseAgreementPopup}
+        onConfirm={handleConfirm}
+      />
     </View>
   )
 }

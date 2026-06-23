@@ -1,23 +1,20 @@
-import { Image, ScrollView, Text, View } from '@tarojs/components'
+import { ScrollView, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useMemo, useState } from 'react'
 
+import { PaymentFooter } from '@/components/PaymentFooter/PaymentFooter'
 import { PointsBalancePanel } from '@/components/PointsBalancePanel/PointsBalancePanel'
+import { PointsDetailPopup } from '@/components/PointsDetailPopup/PointsDetailPopup'
 import { PointsRechargeTiers } from '@/components/PointsRechargeTiers/PointsRechargeTiers'
 import { PointsUsageSection } from '@/components/PointsUsageSection/PointsUsageSection'
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
-import { WEBVIEW_PAGE } from '@/constants/pageHeader'
+import { MEMBERSHIP_CENTER_PAGE } from '@/constants/membershipCenter'
 import { formatRechargePrice, POINTS_RECHARGE_PAGE } from '@/constants/pointsRecharge'
-
-function openPaymentAgreement(url: string) {
-  void Taro.navigateTo({
-    url: `${WEBVIEW_PAGE.path}?url=${encodeURIComponent(url)}`,
-  })
-}
 
 export default function PointsRechargePage() {
   const [activeTierId, setActiveTierId] = useState(POINTS_RECHARGE_PAGE.tiers[0].id)
   const [agreed, setAgreed] = useState(false)
+  const [detailVisible, setDetailVisible] = useState(false)
 
   const {
     title,
@@ -47,14 +44,15 @@ export default function PointsRechargePage() {
   )
 
   const handleArrowClick = () => {
-    void Taro.showToast({ title: '积分明细即将上线', icon: 'none' })
+    setDetailVisible(true)
+  }
+
+  const handleOpenMembership = () => {
+    setDetailVisible(false)
+    void Taro.navigateTo({ url: MEMBERSHIP_CENTER_PAGE.path })
   }
 
   const handleBuy = () => {
-    if (!agreed) {
-      void Taro.showToast({ title: '请先阅读并同意相关协议', icon: 'none' })
-      return
-    }
     void Taro.showToast({
       title: `购买 ${activeTier.points} 积分`,
       icon: 'none',
@@ -110,60 +108,33 @@ export default function PointsRechargePage() {
           </View>
         </ScrollView>
 
-        <View
-          className='absolute bottom-0 left-0 box-border flex w-full flex-col items-center'
-          style={{
-            paddingLeft: `${paddingX}px`,
-            paddingRight: `${paddingX}px`,
-            paddingBottom: `${footerBottom}px`,
-          }}
-        >
-          <View
-            className='box-border flex items-center justify-center'
-            style={{
-              width: `${buyButtonWidth}px`,
-              height: `${buyButtonHeight}px`,
-              borderRadius: `${buyButtonRadius}px`,
-              backgroundColor: buyBackground,
-            }}
-            onClick={handleBuy}
-          >
-            <Text className='text-[14px] font-medium leading-normal text-[#ffffff]'>
-              立即购买 ¥{formatRechargePrice(activeTier.price)}
-            </Text>
-          </View>
-
-          <View
-            className='box-border flex w-full flex-row items-start justify-center'
-            style={{ marginTop: `${buyToAgreementGap}px` }}
-          >
-            <View
-              className='box-border flex shrink-0 items-center justify-center'
-              style={{
-                width: `${checkboxSize}px`,
-                height: `${agreementLineHeight}px`,
-              }}
-              onClick={() => setAgreed((prev) => !prev)}
-            >
-              <Image
-                className='block'
-                style={{ width: `${checkboxSize}px`, height: `${checkboxSize}px` }}
-                src={agreed ? checkboxChecked : checkboxUnchecked}
-                mode='aspectFit'
-              />
-            </View>
-            <Text className='ml-[8px] text-[13px] font-normal leading-[18.82px]'>
-              <Text className='text-[#a6a7af]'>我已阅读并同意</Text>
-              <Text
-                className='text-[#6366f1]'
-                onClick={() => openPaymentAgreement(paymentAgreementUrl)}
-              >
-                《兔U付费协议》
-              </Text>
-            </Text>
-          </View>
+        <View className='absolute bottom-0 left-0 box-border w-full'>
+          <PaymentFooter
+            buttonLabel={`立即购买 ¥${formatRechargePrice(activeTier.price)}`}
+            agreed={agreed}
+            checkboxUnchecked={checkboxUnchecked}
+            checkboxChecked={checkboxChecked}
+            checkboxSize={checkboxSize}
+            agreementLineHeight={agreementLineHeight}
+            agreements={[{ label: '《兔U付费协议》', url: paymentAgreementUrl }]}
+            footerBottom={footerBottom}
+            buyToAgreementGap={buyToAgreementGap}
+            buyButtonWidth={buyButtonWidth}
+            buyButtonHeight={buyButtonHeight}
+            buyButtonRadius={buyButtonRadius}
+            buyBackground={buyBackground}
+            paddingX={paddingX}
+            onAgreeChange={setAgreed}
+            onPay={handleBuy}
+          />
         </View>
       </View>
+      <PointsDetailPopup
+        visible={detailVisible}
+        onClose={() => setDetailVisible(false)}
+        onBuyPoints={() => setDetailVisible(false)}
+        onOpenMembership={handleOpenMembership}
+      />
     </SecondaryPageLayout>
   )
 }

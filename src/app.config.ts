@@ -12,6 +12,7 @@ export default defineAppConfig({
         'history/index',
         'download/index',
         'pointsRecharge/index',
+        'membership/index',
       ],
     },
   ],

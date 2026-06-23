@@ -2,6 +2,7 @@ import { Image, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 
 import { MINE_INFO_CARDS } from '@/constants/mineProfile'
+import { MEMBERSHIP_CENTER_PAGE } from '@/constants/membershipCenter'
 import { POINTS_RECHARGE_PAGE } from '@/constants/pointsRecharge'
 
 type InfoCardProps = {
@@ -48,9 +49,13 @@ export function MineInfoCards() {
     void Taro.navigateTo({ url: POINTS_RECHARGE_PAGE.path })
   }
 
+  const handleMembershipClick = () => {
+    void Taro.navigateTo({ url: MEMBERSHIP_CENTER_PAGE.path })
+  }
+
   return (
     <View className='box-border flex w-full flex-row justify-between'>
-      <InfoCard {...membership} />
+      <InfoCard {...membership} onActionClick={handleMembershipClick} />
       <InfoCard {...points} onActionClick={handleRechargeClick} />
     </View>
   )

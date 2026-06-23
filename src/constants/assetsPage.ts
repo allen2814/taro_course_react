@@ -27,6 +27,9 @@ export const ASSETS_PAGE = {
   fabSize: 51,
   fabBottom: 133,
   fabRight: 13,
+  listBottomInset: 180,
+  fadeHeight: 40,
+  fadeColor: '#242424',
   defaultCover:
     'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png',
   icons: {

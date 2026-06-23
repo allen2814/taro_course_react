@@ -1,4 +1,4 @@
-import { Image, ScrollView, View } from '@tarojs/components'
+import { Image, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useMemo, useState } from 'react'
 
@@ -8,6 +8,7 @@ import { AssetsList } from '@/components/AssetsList/AssetsList'
 import { AssetsPageHeader } from '@/components/AssetsPageHeader/AssetsPageHeader'
 import { CreateModePopup } from '@/components/CreateModePopup/CreateModePopup'
 import { MainLayout } from '@/components/MainLayout/MainLayout'
+import { ScrollFadeList } from '@/components/ScrollFadeList/ScrollFadeList'
 import {
   DEFAULT_ASSET_MODE_FILTER,
   DEFAULT_ASSET_STATUS_FILTER,
@@ -62,7 +63,7 @@ export default function ResourcesPage() {
     setModeFilter(mode)
   }
 
-  const { fabSize, fabBottom, fabRight, icons } = ASSETS_PAGE
+  const { fabSize, fabBottom, fabRight, listBottomInset, fadeHeight, fadeColor, icons } = ASSETS_PAGE
 
   return (
     <View className='relative box-border h-screen w-full'>
@@ -78,18 +79,20 @@ export default function ResourcesPage() {
             onStatusFilterOpen={() => setFilterPopupVisible(true)}
             onSearchOpen={handleSearchOpen}
           />
-          <ScrollView scrollY className='mt-[20px] box-border w-full flex-1 px-[16px]' style={{ minHeight: 0 }}>
+          <ScrollFadeList
+            className='mt-[20px] px-[16px]'
+            bottomInset={listBottomInset}
+            fadeHeight={fadeHeight}
+            fadeColor={fadeColor}
+          >
             {hasAssets ? (
-              <>
-                <AssetsList items={sortedItems} />
-                <View className='h-[180px]' />
-              </>
+              <AssetsList items={sortedItems} />
             ) : (
-              <View className='box-border flex min-h-[480px] flex-col items-center justify-center pb-[180px]'>
+              <View className='box-border flex min-h-[480px] flex-col items-center justify-center'>
                 <AssetsEmpty onStartStory={navigateToCreate} />
               </View>
             )}
-          </ScrollView>
+          </ScrollFadeList>
         </View>
       </MainLayout>
 

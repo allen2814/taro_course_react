@@ -9,6 +9,8 @@ type SecondaryPageLayoutProps = PropsWithChildren<{
   title: string
   /** 纯色背景，传入后不再使用首页背景图 */
   backgroundColor?: string
+  /** 自定义背景图，优先级高于 backgroundColor */
+  backgroundImage?: string
   headerToContentGap?: number
 }>
 
@@ -16,11 +18,16 @@ export function SecondaryPageLayout({
   title,
   children,
   backgroundColor,
+  backgroundImage,
   headerToContentGap = 0,
 }: SecondaryPageLayoutProps) {
   return (
     <View className='relative box-border h-screen w-full'>
-      {backgroundColor ? (
+      {backgroundImage ? (
+        <View className='pointer-events-none absolute inset-0 overflow-hidden'>
+          <Image className='block h-full w-full' src={backgroundImage} mode='aspectFill' />
+        </View>
+      ) : backgroundColor ? (
         <View
           className='pointer-events-none absolute inset-0'
           style={{ backgroundColor }}
