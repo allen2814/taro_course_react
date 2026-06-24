@@ -2,12 +2,12 @@ import { Image, Text, Textarea, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useEffect, useRef, useState } from 'react'
 
+import { AiOptimizeOverlay } from '@/components/AiOptimizeOverlay/AiOptimizeOverlay'
 import { Banner } from '@/components/Banner/Banner'
-import { LottieAnimation } from '@/components/LottieAnimation/LottieAnimation'
 import { ScriptAiUndoConfirmPopup } from '@/components/ScriptAiUndoConfirmPopup/ScriptAiUndoConfirmPopup'
+import { getAiOptimizeOverlaySize } from '@/constants/aiOptimizeOverlay'
 import { CREATE_STORY_PAGE } from '@/constants/createStory'
 import { CREATE_STORY_SCRIPT_STEP, simulateAiScriptOptimize } from '@/constants/createStoryScript'
-import { LOTTIE_ANIMATIONS } from '@/constants/lottieAnimations'
 
 type CreateStoryScriptStepProps = {
   scriptContent: string
@@ -20,6 +20,8 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
   const [aiStatus, setAiStatus] = useState<AiOptimizeStatus>('idle')
   const [contentBeforeOptimize, setContentBeforeOptimize] = useState('')
   const [undoConfirmVisible, setUndoConfirmVisible] = useState(false)
+  const [canvasReady, setCanvasReady] = useState(false)
+  const [optimizeSession, setOptimizeSession] = useState(0)
   const optimizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const {
@@ -37,7 +39,6 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
     aiOptimizeDuration,
     undoButtonSize,
     undoButtonGap,
-    loadingGifSize,
     aiOptimizingBorderColor,
     aiOptimizingShadow,
     placeholder,
@@ -45,7 +46,11 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
     icons,
   } = CREATE_STORY_SCRIPT_STEP
 
+  const { aiOptimizeOverlay } = CREATE_STORY_SCRIPT_STEP
+
   const { contentWidth, fieldRadius, fieldBackground } = CREATE_STORY_PAGE
+  const overlaySize = getAiOptimizeOverlaySize()
+  const isOptimizing = aiStatus === 'optimizing'
 
   useEffect(() => {
     return () => {
@@ -55,8 +60,20 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
     }
   }, [])
 
+  useEffect(() => {
+    if (!isOptimizing) {
+      setCanvasReady(false)
+      return
+    }
+
+    setCanvasReady(false)
+    const timer = setTimeout(() => setCanvasReady(true), 48)
+
+    return () => clearTimeout(timer)
+  }, [isOptimizing, optimizeSession])
+
   const handleQuickPaste = () => {
-    if (aiStatus === 'optimizing') {
+    if (isOptimizing) {
       return
     }
     void Taro.getClipboardData({
@@ -76,7 +93,7 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
   }
 
   const handleClear = () => {
-    if (aiStatus === 'optimizing') {
+    if (isOptimizing) {
       return
     }
     setAiStatus('idle')
@@ -85,7 +102,7 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
   }
 
   const handleAiOptimize = () => {
-    if (aiStatus === 'optimizing') {
+    if (isOptimizing) {
       return
     }
     if (!scriptContent.trim()) {
@@ -94,6 +111,10 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
     }
 
     setContentBeforeOptimize(scriptContent)
+    if (optimizeTimerRef.current) {
+      clearTimeout(optimizeTimerRef.current)
+    }
+    setOptimizeSession((session) => session + 1)
     setAiStatus('optimizing')
 
     optimizeTimerRef.current = setTimeout(() => {
@@ -115,7 +136,7 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
   }
 
   const handleScriptInput = (value: string) => {
-    if (aiStatus === 'optimizing') {
+    if (isOptimizing) {
       return
     }
     if (aiStatus === 'optimized') {
@@ -126,7 +147,7 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
   }
 
   const renderAiOptimizeButton = () => {
-    if (aiStatus === 'optimizing') {
+    if (isOptimizing) {
       return (
         <View
           className='box-border inline-flex shrink-0 flex-row items-center'
@@ -229,23 +250,31 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
           placeholderClass='text-[13px] font-normal leading-[20.8px] text-[#a5a5a5]'
           value={scriptContent}
           maxlength={maxLength}
-          disabled={aiStatus === 'optimizing'}
+          disabled={isOptimizing}
+          hidden={isOptimizing}
           onInput={(event) => handleScriptInput(event.detail.value)}
         />
-        <Text className='absolute bottom-[12px] right-[16px] text-[13px] font-normal leading-[20.8px] text-[#a5a5a5]'>
-          {scriptContent.length}/{maxLength} 字
-        </Text>
+        {!isOptimizing ? (
+          <Text className='absolute bottom-[12px] right-[16px] text-[13px] font-normal leading-[20.8px] text-[#a5a5a5]'>
+            {scriptContent.length}/{maxLength} 字
+          </Text>
+        ) : null}
 
-        {aiStatus === 'optimizing' ? (
+        {isOptimizing ? (
           <View
-            className='absolute inset-0 z-10 box-border flex items-center justify-center'
-            style={{ backgroundColor: 'rgba(36, 36, 36, 0.72)' }}
+            className='absolute inset-0 z-10 box-border flex items-center justify-center overflow-hidden'
+            style={{
+              backgroundColor: aiOptimizeOverlay.maskColor,
+              borderRadius: `${fieldRadius}px`,
+            }}
           >
-            <LottieAnimation
-              animationData={LOTTIE_ANIMATIONS.aiOptimize}
-              width={loadingGifSize}
-              height={loadingGifSize}
-            />
+            {canvasReady ? (
+              <AiOptimizeOverlay
+                sessionKey={optimizeSession}
+                size={overlaySize}
+                duration={aiOptimizeDuration}
+              />
+            ) : null}
           </View>
         ) : null}
       </View>
