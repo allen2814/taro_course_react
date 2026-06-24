@@ -4,9 +4,10 @@ import { ASSETS_PAGE, type AssetListItem } from '@/constants/assetsPage'
 
 type AssetsListItemProps = {
   item: AssetListItem
+  onClick?: (item: AssetListItem) => void
 }
 
-export function AssetsListItem({ item }: AssetsListItemProps) {
+export function AssetsListItem({ item, onClick }: AssetsListItemProps) {
   const {
     listWidth,
     listHeight,
@@ -27,6 +28,7 @@ export function AssetsListItem({ item }: AssetsListItemProps) {
         backgroundColor: listBackground,
         padding: `${listPadding}px`,
       }}
+      onClick={() => onClick?.(item)}
     >
       <Image
         className='block shrink-0 rounded-[8px]'
@@ -54,9 +56,10 @@ export function AssetsListItem({ item }: AssetsListItemProps) {
 
 type AssetsListProps = {
   items: AssetListItem[]
+  onItemClick?: (item: AssetListItem) => void
 }
 
-export function AssetsList({ items }: AssetsListProps) {
+export function AssetsList({ items, onItemClick }: AssetsListProps) {
   const { listGap } = ASSETS_PAGE
 
   return (
@@ -67,7 +70,7 @@ export function AssetsList({ items }: AssetsListProps) {
           className='box-border w-full'
           style={index > 0 ? { marginTop: `${listGap}px` } : undefined}
         >
-          <AssetsListItem item={item} />
+          <AssetsListItem item={item} onClick={onItemClick} />
         </View>
       ))}
       <Text className='mt-[16px] block w-full text-center text-[13px] font-normal leading-normal text-[#8d8c91]'>

@@ -13,6 +13,7 @@ export default defineAppConfig({
         'download/index',
         'pointsRecharge/index',
         'membership/index',
+        'assetDetail/index',
       ],
     },
   ],

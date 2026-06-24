@@ -7,6 +7,7 @@ import { AssetSearchEmpty } from '@/components/AssetSearchEmpty/AssetSearchEmpty
 import { AssetSearchHistory } from '@/components/AssetSearchHistory/AssetSearchHistory'
 import { AssetsList } from '@/components/AssetsList/AssetsList'
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
+import { getAssetDetailPath } from '@/constants/assetDetail'
 import { ASSET_SEARCH_PAGE } from '@/constants/assetSearch'
 import { MOCK_ASSET_ITEMS, type AssetListItem } from '@/constants/assetsPage'
 import {
@@ -69,6 +70,10 @@ export default function AssetSearchPage() {
     }
   }
 
+  const handleAssetClick = (item: AssetListItem) => {
+    void Taro.navigateTo({ url: getAssetDetailPath(item.id) })
+  }
+
   const showEmpty = !hasSearched && history.length === 0
   const showHistory = !hasSearched && history.length > 0
 
@@ -100,7 +105,7 @@ export default function AssetSearchPage() {
             className={`box-border w-full px-[16px] pb-[32px] ${showEmpty ? 'flex min-h-[420px] flex-col items-center justify-center' : ''}`}
           >
             {hasSearched ? (
-              <AssetsList items={results} />
+              <AssetsList items={results} onItemClick={handleAssetClick} />
             ) : null}
             {showHistory ? (
               <AssetSearchHistory

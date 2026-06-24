@@ -1,10 +1,9 @@
-import { Text, View } from '@tarojs/components'
+import { Image, Text, View } from '@tarojs/components'
 
-import { LottieAnimation } from '@/components/LottieAnimation/LottieAnimation'
 import { CREATE_STORY_ASSETS_STEP } from '@/constants/createStoryAssets'
 
 export function CreateStoryAssetsStep() {
-  const { dividerToContentGap, paddingX, animationSize, titleToAnimationGap, animation } =
+  const { dividerToContentGap, paddingX, animationSize, titleToAnimationGap, animationImage } =
     CREATE_STORY_ASSETS_STEP
 
   return (
@@ -19,10 +18,11 @@ export function CreateStoryAssetsStep() {
     >
       <Text className='text-[15px] font-medium leading-normal text-[#f7f7f7]'>资产解析中</Text>
       <View style={{ marginTop: `${titleToAnimationGap}px` }}>
-        <LottieAnimation
-          animationData={animation}
-          width={animationSize}
-          height={animationSize}
+        <Image
+          className='block'
+          style={{ width: `${animationSize}px`, height: `${animationSize}px` }}
+          src={animationImage}
+          mode='aspectFit'
         />
       </View>
     </View>

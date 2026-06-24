@@ -15,10 +15,12 @@ import {
   type AssetModeFilter,
   type AssetStatusFilter,
 } from '@/constants/assetsFilter'
+import { getAssetDetailPath } from '@/constants/assetDetail'
 import {
   ASSETS_PAGE,
   MOCK_ASSET_ITEMS,
   sortAssetItems,
+  type AssetListItem,
   type AssetSortOrder,
 } from '@/constants/assetsPage'
 import { ASSET_SEARCH_PAGE } from '@/constants/assetSearch'
@@ -63,6 +65,10 @@ export default function ResourcesPage() {
     setModeFilter(mode)
   }
 
+  const handleAssetClick = (item: AssetListItem) => {
+    void Taro.navigateTo({ url: getAssetDetailPath(item.id) })
+  }
+
   const { fabSize, fabBottom, fabRight, listBottomInset, fadeHeight, fadeColor, icons } = ASSETS_PAGE
 
   return (
@@ -86,7 +92,7 @@ export default function ResourcesPage() {
             fadeColor={fadeColor}
           >
             {hasAssets ? (
-              <AssetsList items={sortedItems} />
+              <AssetsList items={sortedItems} onItemClick={handleAssetClick} />
             ) : (
               <View className='box-border flex min-h-[480px] flex-col items-center justify-center'>
                 <AssetsEmpty onStartStory={navigateToCreate} />
