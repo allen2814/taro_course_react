@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ScrollView, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 
+import { CreateStoryAssetsFooter } from '@/components/CreateStoryAssetsFooter/CreateStoryAssetsFooter'
 import { CreateStoryAssetsStep } from '@/components/CreateStoryAssetsStep/CreateStoryAssetsStep'
 import { CreateStoryBasicStep } from '@/components/CreateStoryBasicStep/CreateStoryBasicStep'
 import { CreateStoryScriptFooter } from '@/components/CreateStoryScriptFooter/CreateStoryScriptFooter'
@@ -10,6 +11,7 @@ import { CreateStoryStepButton } from '@/components/CreateStoryStepButton/Create
 import { CreateStoryStepTabs } from '@/components/CreateStoryStepTabs/CreateStoryStepTabs'
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
 import { CREATE_STORY_SCRIPT_STEP } from '@/constants/createStoryScript'
+import { CREATE_STORY_ASSETS_STEP } from '@/constants/createStoryAssets'
 import {
   CREATE_STORY_PAGE,
   DEFAULT_ART_STYLE,
@@ -25,12 +27,23 @@ export default function CreateStoryPage() {
   const [artStyleId, setArtStyleId] = useState(DEFAULT_ART_STYLE.id)
   const [artStyleLocked] = useState(false)
   const [scriptContent, setScriptContent] = useState('')
+  const [assetsParsed, setAssetsParsed] = useState(false)
+  const [assetsParseKey, setAssetsParseKey] = useState(0)
 
   const { footerButtonHeight, footerButtonBottom } = CREATE_STORY_PAGE
   const { footerBottom, analyzeButtonHeight } = CREATE_STORY_SCRIPT_STEP
+  const { footerAreaHeight } = CREATE_STORY_ASSETS_STEP
   const basicScrollBottomPadding = footerButtonHeight + footerButtonBottom + 16
   const scriptScrollBottomPadding = footerBottom + analyzeButtonHeight + 16
-  const scrollBottomPadding = activeStep === 1 ? scriptScrollBottomPadding : basicScrollBottomPadding
+  const showAssetsFooter = activeStep === 2 && assetsParsed
+  const assetsScrollViewportOffset = showAssetsFooter ? footerAreaHeight : 0
+  const scrollBottomPadding =
+    activeStep === 1
+      ? scriptScrollBottomPadding
+      : showAssetsFooter
+        ? 16
+        : basicScrollBottomPadding
+  const scrollMaxHeight = `calc(100vh - 180px - ${assetsScrollViewportOffset}px)`
 
   const handleNext = () => {
     if (activeStep === 0 && !filmName.trim()) {
@@ -54,10 +67,32 @@ export default function CreateStoryPage() {
       return
     }
     setMaxCompletedStep((prev) => Math.max(prev, 1))
+    setAssetsParsed(false)
+    setAssetsParseKey((prev) => prev + 1)
     if (activeStep < CREATE_STORY_PAGE.steps.length - 1) {
       setActiveStep(2)
     }
   }
+
+  const handleAssetsPrev = () => {
+    setActiveStep(1)
+  }
+
+  const handleAssetsStoryboard = () => {
+    setMaxCompletedStep((prev) => Math.max(prev, 2))
+    if (activeStep < CREATE_STORY_PAGE.steps.length - 1) {
+      setActiveStep(3)
+    }
+  }
+
+  const handleAssetsParsingReset = () => {
+    setAssetsParsed(false)
+    setAssetsParseKey((prev) => prev + 1)
+  }
+
+  const handleAssetsParsingComplete = useCallback(() => {
+    setAssetsParsed(true)
+  }, [])
 
   return (
     <SecondaryPageLayout
@@ -77,7 +112,7 @@ export default function CreateStoryPage() {
           enhanced
           showScrollbar={false}
           className='box-border w-full'
-          style={{ maxHeight: 'calc(100vh - 180px)', paddingBottom: `${scrollBottomPadding}px` }}
+          style={{ maxHeight: scrollMaxHeight, paddingBottom: `${scrollBottomPadding}px` }}
         >
           {activeStep === 0 ? (
             <CreateStoryBasicStep
@@ -96,7 +131,14 @@ export default function CreateStoryPage() {
               onScriptChange={setScriptContent}
             />
           ) : null}
-          {activeStep === 2 ? <CreateStoryAssetsStep /> : null}
+          {activeStep === 2 ? (
+            <CreateStoryAssetsStep
+              parseKey={assetsParseKey}
+              parsed={assetsParsed}
+              onParsingComplete={handleAssetsParsingComplete}
+              onParsingReset={handleAssetsParsingReset}
+            />
+          ) : null}
         </ScrollView>
 
         {activeStep === 0 ? (
@@ -110,6 +152,12 @@ export default function CreateStoryPage() {
             hasContent={scriptContent.trim().length > 0}
             onPrev={handleScriptPrev}
             onAnalyze={handleScriptAnalyze}
+          />
+        ) : null}
+        {activeStep === 2 && assetsParsed ? (
+          <CreateStoryAssetsFooter
+            onPrev={handleAssetsPrev}
+            onStoryboard={handleAssetsStoryboard}
           />
         ) : null}
       </View>

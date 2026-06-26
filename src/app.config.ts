@@ -6,6 +6,7 @@ export default defineAppConfig({
       pages: [
         'create/index',
         'create/customStyle/index',
+        'create/assetEdit/index',
         'search/index',
         'webview/index',
         'profile/index',
