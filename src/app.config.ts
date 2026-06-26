@@ -7,6 +7,7 @@ export default defineAppConfig({
         'create/index',
         'create/customStyle/index',
         'create/assetEdit/index',
+        'create/assetAiGenerate/index',
         'search/index',
         'webview/index',
         'profile/index',

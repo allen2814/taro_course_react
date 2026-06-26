@@ -1,16 +1,21 @@
-import { Image, Input, ScrollView, Text, Textarea, View } from '@tarojs/components'
-import Taro, { useRouter } from '@tarojs/taro'
-import { useMemo, useState } from 'react'
+import { Image, ScrollView, Text, View } from '@tarojs/components'
+import Taro, { useDidShow, useRouter } from '@tarojs/taro'
+import { useEffect, useMemo, useState } from 'react'
 
 import { AssetImageAddMethodSheet } from '@/components/AssetImageAddMethodSheet/AssetImageAddMethodSheet'
+import { AssetParseDescriptionEditPopup } from '@/components/AssetParseDescriptionEditPopup/AssetParseDescriptionEditPopup'
+import { AssetParseImagePreviewOverlay } from '@/components/AssetParseImagePreviewOverlay/AssetParseImagePreviewOverlay'
+import { AssetParseNameEditPopup } from '@/components/AssetParseNameEditPopup/AssetParseNameEditPopup'
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
+import { CREATE_STORY_ASSETS_STEP } from '@/constants/createStoryAssets'
 import {
   ASSET_PARSE_EDIT_PAGE,
   decodeRouteParam,
   getAssetParseEditLabels,
   type AssetImageAddMethod,
 } from '@/constants/assetParseEdit'
-import type { AssetParseItemType } from '@/constants/assetParseManage'
+import { getAssetAiGeneratePath } from '@/constants/assetAiGenerate'
+import type { AssetParseItemType } from '@/constants/assetParseCopy'
 
 export default function AssetParseEditPage() {
   const router = useRouter()
@@ -25,6 +30,13 @@ export default function AssetParseEditPage() {
     mode === 'create' ? '' : decodeRouteParam(router.params.description),
   )
   const [addMethodVisible, setAddMethodVisible] = useState(false)
+  const [namePopupVisible, setNamePopupVisible] = useState(false)
+  const [descriptionPopupVisible, setDescriptionPopupVisible] = useState(false)
+  const [imageUrl, setImageUrl] = useState(() =>
+    mode === 'create' ? '' : CREATE_STORY_ASSETS_STEP.icons.itemCover,
+  )
+  const [imagePreviewVisible, setImagePreviewVisible] = useState(false)
+  const [pendingSelectedImageUrl, setPendingSelectedImageUrl] = useState('')
 
   const {
     background,
@@ -41,6 +53,13 @@ export default function AssetParseEditPage() {
     labelToFieldGap,
     nameToDescriptionGap,
     uploadIcon,
+    uploadActionButtonSize,
+    uploadActionButtonGap,
+    uploadActionBottom,
+    uploadActionRight,
+    uploadPreviewIcon,
+    uploadReplaceIcon,
+    imageSelectedEvent,
     fieldBackground,
     fieldRadius,
     nameFieldHeight,
@@ -58,7 +77,28 @@ export default function AssetParseEditPage() {
   } = ASSET_PARSE_EDIT_PAGE
 
   const scrollMaxHeight = `calc(100vh - ${scrollAreaTopOffset}px - ${footerAreaHeight}px)`
-  const placeholderClass = 'text-[13px] font-normal leading-normal text-[#a5a5a5]'
+  const hasImage = Boolean(imageUrl)
+
+  useEffect(() => {
+    const handleImageSelected = (payload: { imageUrl?: string }) => {
+      if (payload?.imageUrl) {
+        setPendingSelectedImageUrl(payload.imageUrl)
+      }
+    }
+
+    Taro.eventCenter.on(imageSelectedEvent, handleImageSelected)
+
+    return () => {
+      Taro.eventCenter.off(imageSelectedEvent, handleImageSelected)
+    }
+  }, [imageSelectedEvent])
+
+  useDidShow(() => {
+    if (pendingSelectedImageUrl) {
+      setImageUrl(pendingSelectedImageUrl)
+      setPendingSelectedImageUrl('')
+    }
+  })
 
   const handleSave = () => {
     if (!name.trim()) {
@@ -75,7 +115,9 @@ export default function AssetParseEditPage() {
     setAddMethodVisible(false)
 
     if (method === 'ai') {
-      void Taro.showToast({ title: 'AI生成开发中', icon: 'none' })
+      void Taro.navigateTo({
+        url: getAssetAiGeneratePath(type),
+      })
       return
     }
 
@@ -83,10 +125,29 @@ export default function AssetParseEditPage() {
       count: 1,
       sizeType: ['compressed'],
       sourceType: method === 'camera' ? ['camera'] : ['album'],
-      success: () => {
-        void Taro.showToast({ title: '已选择图片', icon: 'none' })
+      success: (result) => {
+        const nextImageUrl = result.tempFilePaths[0]
+        if (nextImageUrl) {
+          setImageUrl(nextImageUrl)
+        }
       },
     })
+  }
+
+  const handleUploadAreaClick = () => {
+    if (!hasImage) {
+      setAddMethodVisible(true)
+    }
+  }
+
+  const handlePreviewImage = (event: { stopPropagation: () => void }) => {
+    event.stopPropagation()
+    setImagePreviewVisible(true)
+  }
+
+  const handleReplaceImage = (event: { stopPropagation: () => void }) => {
+    event.stopPropagation()
+    setAddMethodVisible(true)
   }
 
   return (
@@ -110,27 +171,85 @@ export default function AssetParseEditPage() {
           }}
         >
           <View
-            className='box-border flex flex-col items-center justify-center'
+            className='relative box-border overflow-hidden'
             style={{
               width: `${contentWidth}px`,
               height: `${uploadHeight}px`,
               borderRadius: `${uploadRadius}px`,
               backgroundColor: uploadBackground,
             }}
-            onClick={() => setAddMethodVisible(true)}
+            onClick={handleUploadAreaClick}
           >
-            <Image
-              className='block'
-              style={{ width: `${uploadIconWidth}px`, height: `${uploadIconHeight}px` }}
-              src={uploadIcon}
-              mode='aspectFit'
-            />
-            <Text
-              className='self-stretch text-center text-[13px] font-normal leading-[20.8px] text-[#ffffff]'
-              style={{ marginTop: `${uploadIconToLabelGap}px` }}
-            >
-              {labels.uploadLabel}
-            </Text>
+            {hasImage ? (
+              <Image
+                className='block h-full w-full'
+                src={imageUrl}
+                mode='aspectFill'
+              />
+            ) : (
+              <View className='box-border flex h-full w-full flex-col items-center justify-center'>
+                <Image
+                  className='block'
+                  style={{ width: `${uploadIconWidth}px`, height: `${uploadIconHeight}px` }}
+                  src={uploadIcon}
+                  mode='aspectFit'
+                />
+                <Text
+                  className='self-stretch text-center text-[13px] font-normal leading-[20.8px] text-[#ffffff]'
+                  style={{ marginTop: `${uploadIconToLabelGap}px` }}
+                >
+                  {labels.uploadLabel}
+                </Text>
+              </View>
+            )}
+
+            {hasImage ? (
+              <View
+                className='absolute box-border flex flex-row items-center'
+                style={{
+                  right: `${uploadActionRight}px`,
+                  bottom: `${uploadActionBottom}px`,
+                  gap: `${uploadActionButtonGap}px`,
+                }}
+              >
+                <View
+                  className='box-border flex shrink-0 items-center justify-center'
+                  style={{
+                    width: `${uploadActionButtonSize}px`,
+                    height: `${uploadActionButtonSize}px`,
+                  }}
+                  onClick={handlePreviewImage}
+                >
+                  <Image
+                    className='block'
+                    style={{
+                      width: `${uploadActionButtonSize}px`,
+                      height: `${uploadActionButtonSize}px`,
+                    }}
+                    src={uploadPreviewIcon}
+                    mode='aspectFit'
+                  />
+                </View>
+                <View
+                  className='box-border flex shrink-0 items-center justify-center'
+                  style={{
+                    width: `${uploadActionButtonSize}px`,
+                    height: `${uploadActionButtonSize}px`,
+                  }}
+                  onClick={handleReplaceImage}
+                >
+                  <Image
+                    className='block'
+                    style={{
+                      width: `${uploadActionButtonSize}px`,
+                      height: `${uploadActionButtonSize}px`,
+                    }}
+                    src={uploadReplaceIcon}
+                    mode='aspectFit'
+                  />
+                </View>
+              </View>
+            ) : null}
           </View>
 
           <View style={{ marginTop: `${uploadToNameGap}px` }}>
@@ -148,15 +267,15 @@ export default function AssetParseEditPage() {
                 paddingLeft: `${nameFieldPaddingX}px`,
                 paddingRight: `${nameFieldPaddingX}px`,
               }}
+              onClick={() => setNamePopupVisible(true)}
             >
-              <Input
-                className='min-w-0 flex-1 text-[13px] font-normal leading-normal text-[#f7f7f7]'
-                style={{ height: `${nameFieldHeight}px`, lineHeight: '20px' }}
-                placeholder={labels.namePlaceholder}
-                placeholderClass={placeholderClass}
-                value={name}
-                onInput={(event) => setName(event.detail.value)}
-              />
+              <Text
+                className={`min-w-0 flex-1 text-[13px] font-normal leading-normal ${
+                  name.trim() ? 'text-[#f7f7f7]' : 'text-[#a5a5a5]'
+                }`}
+              >
+                {name.trim() || labels.namePlaceholder}
+              </Text>
             </View>
           </View>
 
@@ -164,8 +283,8 @@ export default function AssetParseEditPage() {
             <Text className='block text-[15px] font-medium leading-normal text-[#f7f7f7]'>
               {labels.descriptionLabel}
             </Text>
-            <Textarea
-              className='box-border w-full text-[13px] font-normal leading-normal text-[#f7f7f7]'
+            <View
+              className='box-border w-full'
               style={{
                 marginTop: `${labelToFieldGap}px`,
                 width: `${contentWidth}px`,
@@ -173,14 +292,17 @@ export default function AssetParseEditPage() {
                 borderRadius: `${fieldRadius}px`,
                 backgroundColor: fieldBackground,
                 padding: `${descriptionFieldPaddingY}px ${descriptionFieldPaddingX}px`,
-                boxSizing: 'border-box',
               }}
-              placeholder={labels.descriptionPlaceholder}
-              placeholderClass={placeholderClass}
-              value={description}
-              maxlength={500}
-              onInput={(event) => setDescription(event.detail.value)}
-            />
+              onClick={() => setDescriptionPopupVisible(true)}
+            >
+              <Text
+                className={`block text-[13px] font-normal leading-normal ${
+                  description.trim() ? 'text-[#f7f7f7]' : 'text-[#a5a5a5]'
+                }`}
+              >
+                {description.trim() || labels.descriptionPlaceholder}
+              </Text>
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -214,6 +336,30 @@ export default function AssetParseEditPage() {
         visible={addMethodVisible}
         onClose={() => setAddMethodVisible(false)}
         onSelect={handleSelectAddMethod}
+      />
+
+      <AssetParseNameEditPopup
+        visible={namePopupVisible}
+        value={name}
+        title={labels.editNameTitle}
+        placeholder={labels.namePlaceholder}
+        onClose={() => setNamePopupVisible(false)}
+        onConfirm={setName}
+      />
+
+      <AssetParseDescriptionEditPopup
+        visible={descriptionPopupVisible}
+        value={description}
+        title={labels.editDescriptionTitle}
+        placeholder={labels.descriptionPlaceholder}
+        onClose={() => setDescriptionPopupVisible(false)}
+        onConfirm={setDescription}
+      />
+
+      <AssetParseImagePreviewOverlay
+        visible={imagePreviewVisible}
+        imageUrl={imageUrl}
+        onClose={() => setImagePreviewVisible(false)}
       />
     </SecondaryPageLayout>
   )

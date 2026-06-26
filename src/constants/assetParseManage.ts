@@ -1,6 +1,6 @@
 import { CREATE_STORY_PAGE } from '@/constants/createStory'
 
-export type AssetParseItemType = 'character' | 'scene'
+export type { AssetParseItemType } from '@/constants/assetParseCopy'
 
 export const ASSET_PARSE_MANAGE_SHEET = {
   width: 375,
@@ -48,11 +48,3 @@ export const ASSET_PARSE_DELETE_CONFIRM = {
   confirmWidth: 118,
   buttonPaddingY: 11,
 } as const
-
-export function getAssetParseDeleteTitle(type: AssetParseItemType) {
-  return type === 'character' ? '删除角色资产' : '删除场景资产'
-}
-
-export function getAssetParseDeletePrefix(type: AssetParseItemType) {
-  return type === 'character' ? '删除角色' : '删除场景'
-}

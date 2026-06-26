@@ -1,5 +1,5 @@
 import { CREATE_STORY_PAGE } from '@/constants/createStory'
-import type { AssetParseItemType } from '@/constants/assetParseManage'
+import type { AssetParseItemType } from '@/constants/assetParseCopy'
 
 export type AssetParseListItem = {
   id: string

@@ -1,11 +1,7 @@
 import { Text, View } from '@tarojs/components'
 
-import {
-  ASSET_PARSE_DELETE_CONFIRM,
-  getAssetParseDeletePrefix,
-  getAssetParseDeleteTitle,
-  type AssetParseItemType,
-} from '@/constants/assetParseManage'
+import { getAssetParseDeleteLabels, type AssetParseItemType } from '@/constants/assetParseCopy'
+import { ASSET_PARSE_DELETE_CONFIRM } from '@/constants/assetParseManage'
 
 type AssetParseDeleteConfirmPopupProps = {
   visible: boolean
@@ -23,6 +19,7 @@ export function AssetParseDeleteConfirmPopup({
   onConfirm,
 }: AssetParseDeleteConfirmPopupProps) {
   const popup = ASSET_PARSE_DELETE_CONFIRM
+  const labels = getAssetParseDeleteLabels(type)
 
   if (!visible) {
     return null
@@ -45,15 +42,15 @@ export function AssetParseDeleteConfirmPopup({
         }}
       >
         <Text className='self-stretch text-center text-[17px] font-medium leading-normal text-[#f7f7f7]'>
-          {getAssetParseDeleteTitle(type)}
+          {labels.title}
         </Text>
         <Text
           className='self-stretch text-center text-[14px] font-normal leading-[21px]'
           style={{ marginTop: `${popup.titleToMessageGap}px` }}
         >
-          <Text className='text-[#d0d0d0]'>{getAssetParseDeletePrefix(type)}</Text>
+          <Text className='text-[#d0d0d0]'>{labels.prefix}</Text>
           <Text style={{ color: popup.messageNameColor }}>[{name}]</Text>
-          <Text className='text-[#d0d0d0]'>？相关参考图将被一并删除，不可恢复。</Text>
+          <Text className='text-[#d0d0d0]'>{labels.suffix}</Text>
         </Text>
         <View
           className='box-border mt-[20px] flex w-full shrink-0 flex-row items-center justify-between'

@@ -1,8 +1,10 @@
 import { CREATE_STORY_PAGE } from '@/constants/createStory'
+import { CREATE_STORY_ASSETS_STEP } from '@/constants/createStoryAssets'
 
-import type { AssetParseItemType } from '@/constants/assetParseManage'
+import type { AssetParseEditMode, AssetParseItemType } from '@/constants/assetParseCopy'
 
-export type AssetParseEditMode = 'create' | 'edit'
+export type { AssetParseEditMode, AssetParseItemType } from '@/constants/assetParseCopy'
+export { getAssetParseEditLabels } from '@/constants/assetParseCopy'
 
 export const ASSET_PARSE_EDIT_PAGE = {
   path: '/subPackages/create/assetEdit/index',
@@ -31,12 +33,61 @@ export const ASSET_PARSE_EDIT_PAGE = {
   scrollAreaTopOffset: 126,
   footerAreaHeight: 108,
   footerAreaBackground: CREATE_STORY_PAGE.background,
-  footerBottom: 50,
+  footerBottom: CREATE_STORY_ASSETS_STEP.footerBottom,
   saveButtonHeight: 52,
   saveButtonRadius: 26,
   saveBackground: '#6366F1',
   uploadIcon:
     'http://oss-api-audio.zuidie.net/h5/drama/79be6894ef8b2797e992b9f265f4ac71/46490ef1f884fa0926717bab7657f743.png',
+  uploadActionButtonSize: 34,
+  uploadActionButtonGap: 20,
+  uploadActionBottom: 16,
+  uploadActionRight: 12,
+  uploadPreviewIcon:
+    'http://oss-api-audio.zuidie.net/h5/drama/d7da137991ce3bb17ebf94c767dc0939/07d3f5ad45edf26923c0e97b7e24b978.png',
+  uploadReplaceIcon:
+    'http://oss-api-audio.zuidie.net/h5/drama/9d4b7b3309d9694b7751931968583a61/ed80cb74d2271cd4c2f3480c9bfab9d5.png',
+  imagePreviewDownloadBottom: 54,
+  imagePreviewDownloadSize: 40,
+  imagePreviewDownloadIcon:
+    'http://oss-api-audio.zuidie.net/h5/drama/57c5462015f625855b44e36284ec2a21/8e3f9d263521ad7532fa2a16952ecf8f.png',
+  imageSelectedEvent: 'assetParseImageSelected',
+  nameEditPopup: {
+    width: 343,
+    paddingTop: 25,
+    paddingX: 16,
+    borderRadius: 16,
+    background: '#242424',
+    titleToInputGap: 16,
+    inputToActionsGap: 20,
+    inputBackground: '#1C1C1E',
+    inputRadius: 12,
+    inputHeight: 52,
+    inputPaddingX: 16,
+    buttonHeight: 46,
+    buttonRadius: 24,
+    buttonGap: 12,
+    cancelBackground: '#393939',
+    confirmBackground: '#6366F1',
+  },
+  descriptionEditPopup: {
+    width: 343,
+    paddingTop: 25,
+    paddingX: 16,
+    paddingBottom: 25,
+    borderRadius: 16,
+    background: '#242424',
+    titleToContentGap: 16,
+    contentBackground: '#1C1C1E',
+    contentRadius: 12,
+    contentHeight: 210,
+    contentPaddingY: 12,
+    contentPaddingX: 16,
+    contentToActionsGap: 20,
+    buttonHeight: 52,
+    buttonRadius: 26,
+    confirmBackground: '#6366F1',
+  },
 } as const
 
 export const ASSET_IMAGE_ADD_METHOD_SHEET = {
@@ -103,33 +154,6 @@ export function getAssetParseEditPath(params: {
   }
 
   return `${ASSET_PARSE_EDIT_PAGE.path}?${query.join('&')}`
-}
-
-export function getAssetParseEditLabels(type: AssetParseItemType, mode: AssetParseEditMode = 'edit') {
-  const isCreate = mode === 'create'
-
-  if (type === 'character') {
-    return {
-      title: isCreate ? '新建角色' : '编辑角色',
-      uploadLabel: '添加角色形象',
-      nameLabel: '角色名称',
-      descriptionLabel: '角色描述',
-      namePlaceholder: '输入角色名称',
-      descriptionPlaceholder:
-        '描述角色的核心特征与细节等，例如性格、背景故事或独特的视觉元素...',
-      saveLabel: isCreate ? '保存' : '保存修改',
-    }
-  }
-
-  return {
-    title: isCreate ? '新建场景' : '编辑场景',
-    uploadLabel: '添加场景形象',
-    nameLabel: '场景名称',
-    descriptionLabel: '场景描述',
-    namePlaceholder: '输入场景名称',
-    descriptionPlaceholder: '描述场景的核心特征与环境细节等...',
-    saveLabel: isCreate ? '保存' : '保存修改',
-  }
 }
 
 export function decodeRouteParam(value?: string) {

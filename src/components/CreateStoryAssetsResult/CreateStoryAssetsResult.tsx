@@ -6,6 +6,7 @@ import { AssetParseDeleteConfirmPopup } from '@/components/AssetParseDeleteConfi
 import { AssetParseManageSheet } from '@/components/AssetParseManageSheet/AssetParseManageSheet'
 import { AssetParseSection } from '@/components/AssetParseSection/AssetParseSection'
 import { getAssetParseEditPath } from '@/constants/assetParseEdit'
+import { getAssetParseTypeFromSectionKey } from '@/constants/assetParseCopy'
 import {
   CREATE_STORY_ASSETS_STEP,
   type AssetParseListItem,
@@ -57,9 +58,11 @@ export function CreateStoryAssetsResult({ onGenerateAll, onReparse }: CreateStor
   }
 
   const handleAdd = (section: AssetParseSectionConfig) => {
-    const type = section.key === 'characters' ? 'character' : 'scene'
     void Taro.navigateTo({
-      url: getAssetParseEditPath({ type, mode: 'create' }),
+      url: getAssetParseEditPath({
+        type: getAssetParseTypeFromSectionKey(section.key),
+        mode: 'create',
+      }),
     })
   }
 
@@ -185,6 +188,12 @@ export function CreateStoryAssetsResult({ onGenerateAll, onReparse }: CreateStor
             onClick={onReparse}
           >
             <Text className='text-[15px] font-medium leading-normal text-[#ffffff]'>重新解析</Text>
+            <Image
+              className='block shrink-0'
+              style={{ width: `${icons.starSize}px`, height: `${icons.starSize}px` }}
+              src={icons.star}
+              mode='aspectFit'
+            />
             <Text className='text-[15px] font-medium leading-normal text-[#ffffff]'>
               {reparsePoints}
             </Text>
