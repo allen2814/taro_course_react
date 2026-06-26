@@ -1,5 +1,4 @@
 import { Image, Text, View } from '@tarojs/components'
-import Taro from '@tarojs/taro'
 import { useEffect, useRef, useState } from 'react'
 
 import { CreateStoryAssetsResult } from '@/components/CreateStoryAssetsResult/CreateStoryAssetsResult'
@@ -85,12 +84,7 @@ export function CreateStoryAssetsStep({
 
   if (!isParsing) {
     return (
-      <CreateStoryAssetsResult
-        onGenerateAll={() => {
-          void Taro.showToast({ title: '生成全部参考图', icon: 'none' })
-        }}
-        onReparse={handleReparse}
-      />
+      <CreateStoryAssetsResult onReparse={handleReparse} />
     )
   }
 

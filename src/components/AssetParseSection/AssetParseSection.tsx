@@ -10,6 +10,8 @@ type AssetParseSectionProps = {
   addLabel: string
   items: AssetParseListItem[]
   collapsed: boolean
+  generatingItemIds?: string[]
+  generatingProgress?: Record<string, number>
   onToggle: () => void
   onAdd: () => void
   onEdit: (item: AssetParseListItem) => void
@@ -20,6 +22,8 @@ export function AssetParseSection({
   addLabel,
   items,
   collapsed,
+  generatingItemIds = [],
+  generatingProgress = {},
   onToggle,
   onAdd,
   onEdit,
@@ -34,6 +38,11 @@ export function AssetParseSection({
     listItemEditTop,
     listItemEditRight,
     listItemEditSize,
+    listItemGeneratingAnimationSize,
+    listItemGeneratingAnimationGap,
+    listItemGeneratingBackground,
+    listItemGeneratingTextColor,
+    animationImage,
     collapsedRowCount,
     icons,
   } = CREATE_STORY_ASSETS_STEP
@@ -90,40 +99,75 @@ export function AssetParseSection({
           gap: `${listItemGap}px`,
         }}
       >
-        {visibleItems.map((item) => (
-          <View
-            key={item.id}
-            className='relative box-border shrink-0 overflow-hidden'
-            style={{ width: `${listItemSize}px`, height: `${listItemSize}px` }}
-          >
-            <Image
-              className='block h-full w-full'
-              src={icons.itemCover}
-              mode='aspectFill'
-            />
-            <Text
-              className='absolute text-[13px] font-medium leading-normal text-[#ffffff]'
+        {visibleItems.map((item) => {
+          const isGenerating = generatingItemIds.includes(item.id)
+          const progress = generatingProgress[item.id] ?? 0
+
+          return (
+            <View
+              key={item.id}
+              className='relative box-border shrink-0 overflow-hidden'
               style={{
-                left: `${listItemNameLeft}px`,
-                bottom: `${listItemNameBottom}px`,
+                width: `${listItemSize}px`,
+                height: `${listItemSize}px`,
+                borderRadius: '12px',
+                backgroundColor: isGenerating ? listItemGeneratingBackground : undefined,
               }}
             >
-              {item.name}
-            </Text>
-            <Image
-              className='absolute block'
-              style={{
-                top: `${listItemEditTop}px`,
-                right: `${listItemEditRight}px`,
-                width: `${listItemEditSize}px`,
-                height: `${listItemEditSize}px`,
-              }}
-              src={icons.edit}
-              mode='aspectFit'
-              onClick={() => onEdit(item)}
-            />
-          </View>
-        ))}
+              {isGenerating ? (
+                <View className='box-border flex h-full w-full flex-col items-center justify-center'>
+                  <Image
+                    className='block'
+                    style={{
+                      width: `${listItemGeneratingAnimationSize}px`,
+                      height: `${listItemGeneratingAnimationSize}px`,
+                    }}
+                    src={animationImage}
+                    mode='aspectFit'
+                  />
+                  <Text
+                    className='text-[11px] font-normal leading-normal'
+                    style={{
+                      marginTop: `${listItemGeneratingAnimationGap}px`,
+                      color: listItemGeneratingTextColor,
+                    }}
+                  >
+                    生成中... {progress}%
+                  </Text>
+                </View>
+              ) : (
+                <Image
+                  className='block h-full w-full'
+                  src={icons.itemCover}
+                  mode='aspectFill'
+                />
+              )}
+              <Text
+                className='absolute text-[13px] font-medium leading-normal text-[#ffffff]'
+                style={{
+                  left: `${listItemNameLeft}px`,
+                  bottom: `${listItemNameBottom}px`,
+                }}
+              >
+                {item.name}
+              </Text>
+              {!isGenerating ? (
+                <Image
+                  className='absolute block'
+                  style={{
+                    top: `${listItemEditTop}px`,
+                    right: `${listItemEditRight}px`,
+                    width: `${listItemEditSize}px`,
+                    height: `${listItemEditSize}px`,
+                  }}
+                  src={icons.edit}
+                  mode='aspectFit'
+                  onClick={() => onEdit(item)}
+                />
+              ) : null}
+            </View>
+          )
+        })}
       </View>
     </View>
   )

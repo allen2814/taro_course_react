@@ -6,6 +6,7 @@ export type AssetParseListItem = {
   name: string
   type: AssetParseItemType
   description?: string
+  referenceReady?: boolean
 }
 
 export type AssetParseSectionConfig = {
@@ -39,6 +40,13 @@ export const CREATE_STORY_ASSETS_STEP = {
   listItemEditTop: 7,
   listItemEditRight: 7,
   listItemEditSize: 19,
+  listItemGeneratingAnimationSize: 40,
+  listItemGeneratingAnimationGap: 4,
+  listItemGeneratingBackground: '#393939',
+  listItemGeneratingTextColor: '#8d8c91',
+  referenceGeneratingButtonLabel: '参考图生成中...',
+  referenceGenerateDuration: 5000,
+  referenceGenerateProgressStepCount: 9,
   listToActionsGap: 30,
   actionButtonGap: 12,
   actionButtonWidth: 239,
