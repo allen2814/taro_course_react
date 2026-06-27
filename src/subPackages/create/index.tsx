@@ -12,6 +12,9 @@ import { CreateStoryStepTabs } from '@/components/CreateStoryStepTabs/CreateStor
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
 import { CREATE_STORY_SCRIPT_STEP } from '@/constants/createStoryScript'
 import { CREATE_STORY_ASSETS_STEP } from '@/constants/createStoryAssets'
+import { CreateStoryStoryboardFooter } from '@/components/CreateStoryStoryboardFooter/CreateStoryStoryboardFooter'
+import { CreateStoryStoryboardStep } from '@/components/CreateStoryStoryboardStep/CreateStoryStoryboardStep'
+import { CREATE_STORY_STORYBOARD_STEP } from '@/constants/createStoryStoryboard'
 import {
   CREATE_STORY_PAGE,
   DEFAULT_ART_STYLE,
@@ -29,21 +32,31 @@ export default function CreateStoryPage() {
   const [scriptContent, setScriptContent] = useState('')
   const [assetsParsed, setAssetsParsed] = useState(false)
   const [assetsParseKey, setAssetsParseKey] = useState(0)
+  const [storyboardGenerated, setStoryboardGenerated] = useState(false)
+  const [storyboardGenerateKey, setStoryboardGenerateKey] = useState(0)
 
   const { footerButtonHeight, footerButtonBottom } = CREATE_STORY_PAGE
   const { footerBottom, analyzeButtonHeight } = CREATE_STORY_SCRIPT_STEP
   const { footerAreaHeight } = CREATE_STORY_ASSETS_STEP
+  const { footerAreaHeight: storyboardFooterHeight } = CREATE_STORY_STORYBOARD_STEP
   const basicScrollBottomPadding = footerButtonHeight + footerButtonBottom + 16
   const scriptScrollBottomPadding = footerBottom + analyzeButtonHeight + 16
   const showAssetsFooter = activeStep === 2 && assetsParsed
-  const assetsScrollViewportOffset = showAssetsFooter ? footerAreaHeight : 0
+  const showStoryboardFooter = activeStep === 3
+  const footerScrollViewportOffset = showAssetsFooter
+    ? footerAreaHeight
+    : showStoryboardFooter
+      ? storyboardFooterHeight
+      : 0
   const scrollBottomPadding =
     activeStep === 1
       ? scriptScrollBottomPadding
-      : showAssetsFooter
+      : showAssetsFooter || showStoryboardFooter
         ? 16
         : basicScrollBottomPadding
-  const scrollMaxHeight = `calc(100vh - 180px - ${assetsScrollViewportOffset}px)`
+  const scrollMaxHeight = showStoryboardFooter
+    ? `calc(100vh - ${storyboardFooterHeight}px)`
+    : `calc(100vh - 180px - ${footerScrollViewportOffset}px)`
 
   const handleNext = () => {
     if (activeStep === 0 && !filmName.trim()) {
@@ -80,10 +93,20 @@ export default function CreateStoryPage() {
 
   const handleAssetsStoryboard = () => {
     setMaxCompletedStep((prev) => Math.max(prev, 2))
+    setStoryboardGenerated(false)
+    setStoryboardGenerateKey((prev) => prev + 1)
     if (activeStep < CREATE_STORY_PAGE.steps.length - 1) {
       setActiveStep(3)
     }
   }
+
+  const handleStoryboardPrev = () => {
+    setActiveStep(2)
+  }
+
+  const handleStoryboardGeneratingComplete = useCallback(() => {
+    setStoryboardGenerated(true)
+  }, [])
 
   const handleAssetsParsingReset = () => {
     setAssetsParsed(false)
@@ -139,6 +162,13 @@ export default function CreateStoryPage() {
               onParsingReset={handleAssetsParsingReset}
             />
           ) : null}
+          {activeStep === 3 ? (
+            <CreateStoryStoryboardStep
+              generateKey={storyboardGenerateKey}
+              generated={storyboardGenerated}
+              onGeneratingComplete={handleStoryboardGeneratingComplete}
+            />
+          ) : null}
         </ScrollView>
 
         {activeStep === 0 ? (
@@ -158,6 +188,16 @@ export default function CreateStoryPage() {
           <CreateStoryAssetsFooter
             onPrev={handleAssetsPrev}
             onStoryboard={handleAssetsStoryboard}
+          />
+        ) : null}
+        {activeStep === 3 ? (
+          <CreateStoryStoryboardFooter
+            isTableGenerating={!storyboardGenerated}
+            storyboardCount={CREATE_STORY_STORYBOARD_STEP.mockItems.length}
+            onPrev={handleStoryboardPrev}
+            onBatchGenerate={() => {
+              void Taro.showToast({ title: '批量生成分镜', icon: 'none' })
+            }}
           />
         ) : null}
       </View>
