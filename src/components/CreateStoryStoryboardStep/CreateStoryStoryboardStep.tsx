@@ -9,6 +9,7 @@ import {
   type StoryboardItemActionKey,
   type StoryboardListItem,
 } from '@/constants/createStoryStoryboard'
+import { getStoryboardEditorPath } from '@/constants/storyboardEditor'
 
 function getProgressSteps(duration: number, stepCount: number) {
   const interval = duration / stepCount
@@ -166,6 +167,16 @@ export function CreateStoryStoryboardStep({
             setIsReorderMode(true)
           }}
           onSaveReorder={handleSaveReorder}
+          onEditor={() => {
+            const target = items[0]
+            if (!target) {
+              return
+            }
+
+            void Taro.navigateTo({
+              url: getStoryboardEditorPath({ index: target.index, title: target.title }),
+            })
+          }}
           onItemMore={isReorderMode ? undefined : setActionTarget}
           onMoveItem={handleMoveItem}
         />

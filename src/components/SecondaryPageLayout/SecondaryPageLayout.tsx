@@ -12,6 +12,13 @@ type SecondaryPageLayoutProps = PropsWithChildren<{
   /** 自定义背景图，优先级高于 backgroundColor */
   backgroundImage?: string
   headerToContentGap?: number
+  showBack?: boolean
+  backLabel?: string
+  backLabelGap?: number
+  titleIcon?: string
+  titleIconSize?: number
+  titleIconGap?: number
+  onTitleClick?: () => void
 }>
 
 export function SecondaryPageLayout({
@@ -20,6 +27,13 @@ export function SecondaryPageLayout({
   backgroundColor,
   backgroundImage,
   headerToContentGap = 0,
+  showBack = true,
+  backLabel,
+  backLabelGap,
+  titleIcon,
+  titleIconSize,
+  titleIconGap,
+  onTitleClick,
 }: SecondaryPageLayoutProps) {
   return (
     <View className='relative box-border h-screen w-full'>
@@ -39,7 +53,16 @@ export function SecondaryPageLayout({
       )}
       <View className='relative z-1 box-border h-full w-full'>
         <View style={{ paddingTop: `${PAGE_HEADER.regionTop}px` }}>
-          <PageNavHeader title={title} showBack />
+          <PageNavHeader
+            title={title}
+            showBack={showBack}
+            backLabel={backLabel}
+            backLabelGap={backLabelGap}
+            titleIcon={titleIcon}
+            titleIconSize={titleIconSize}
+            titleIconGap={titleIconGap}
+            onTitleClick={onTitleClick}
+          />
           {headerToContentGap > 0 || children ? (
             <View style={headerToContentGap > 0 ? { marginTop: `${headerToContentGap}px` } : undefined}>
               {children}

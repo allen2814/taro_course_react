@@ -10,14 +10,16 @@ type RecordListFilterBarProps = {
   filters: readonly RecordListFilterOption[]
   activeFilterId: string
   manageLabel?: string
+  showManage?: boolean
   onFilterChange: (filterId: string) => void
-  onManageClick: () => void
+  onManageClick?: () => void
 }
 
 export function RecordListFilterBar({
   filters,
   activeFilterId,
   manageLabel = '管理',
+  showManage = true,
   onFilterChange,
   onManageClick,
 }: RecordListFilterBarProps) {
@@ -60,12 +62,14 @@ export function RecordListFilterBar({
           })}
         </View>
       </ScrollView>
-      <Text
-        className='box-border shrink-0 text-[13px] font-normal leading-normal text-[#8d8c91]'
-        onClick={onManageClick}
-      >
-        {manageLabel}
-      </Text>
+      {showManage ? (
+        <Text
+          className='box-border shrink-0 text-[13px] font-normal leading-normal text-[#8d8c91]'
+          onClick={onManageClick}
+        >
+          {manageLabel}
+        </Text>
+      ) : null}
     </View>
   )
 }
