@@ -131,6 +131,10 @@ export function StoryboardDescriptionControls({
         <View
           className='box-border flex shrink-0 flex-row items-center'
           style={{ gap: `${generateCostGap}px` }}
+          onClick={(event) => {
+            event.stopPropagation()
+            handleGenerate()
+          }}
         >
           <Image
             className='block shrink-0'

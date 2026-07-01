@@ -32,6 +32,7 @@ type StoryboardGenerateSettingsSheetProps = {
   onOpenArtStylePicker?: () => void
   onMentionClick?: () => void
   onAddClick?: () => void
+  onGenerate?: () => void
 }
 
 export function StoryboardGenerateSettingsSheet({
@@ -42,6 +43,7 @@ export function StoryboardGenerateSettingsSheet({
   onOpenArtStylePicker,
   onMentionClick,
   onAddClick,
+  onGenerate,
 }: StoryboardGenerateSettingsSheetProps) {
   const [draft, setDraft] = useState(settings)
   const sheet = STORYBOARD_EDITOR_PAGE.generateSettingsSheet
@@ -113,6 +115,7 @@ export function StoryboardGenerateSettingsSheet({
               onStyleClick={onOpenArtStylePicker}
               onMentionClick={onMentionClick}
               onAddClick={onAddClick}
+              onGenerate={onGenerate}
             />
           </View>
 

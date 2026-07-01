@@ -18,6 +18,7 @@ type StoryboardMentionPickerSheetProps = {
   onTagClick?: () => void
   onStyleClick?: () => void
   onAddClick?: () => void
+  onGenerate?: () => void
   onSelectMention?: (item: AssetParseListItem) => void
 }
 
@@ -31,6 +32,7 @@ export function StoryboardMentionPickerSheet({
   onTagClick,
   onStyleClick,
   onAddClick,
+  onGenerate,
   onSelectMention,
 }: StoryboardMentionPickerSheetProps) {
   const [draft, setDraft] = useState(value)
@@ -96,6 +98,7 @@ export function StoryboardMentionPickerSheet({
               onTagClick={onTagClick}
               onStyleClick={onStyleClick}
               onAddClick={onAddClick}
+              onGenerate={onGenerate}
             />
           </View>
 

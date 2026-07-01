@@ -8,7 +8,9 @@ import { AssetParseManageSheet } from '@/components/AssetParseManageSheet/AssetP
 import { AssetParseSection } from '@/components/AssetParseSection/AssetParseSection'
 import { AssetRedrawAllConfirmPopup } from '@/components/AssetRedrawAllConfirmPopup/AssetRedrawAllConfirmPopup'
 import { AssetReparseConfirmPopup } from '@/components/AssetReparseConfirmPopup/AssetReparseConfirmPopup'
+import { InsufficientPointsPopup } from '@/components/InsufficientPointsPopup/InsufficientPointsPopup'
 import type { AssetGenerateOptionKey } from '@/constants/assetGenerateOptions'
+import { ASSET_GENERATE_OPTIONS_SHEET } from '@/constants/assetGenerateOptions'
 import { getAssetParseEditPath } from '@/constants/assetParseEdit'
 import { getAssetParseTypeFromSectionKey } from '@/constants/assetParseCopy'
 import {
@@ -16,6 +18,7 @@ import {
   type AssetParseListItem,
   type AssetParseSectionConfig,
 } from '@/constants/createStoryAssets'
+import { useInsufficientPoints } from '@/hooks/useInsufficientPoints'
 
 type CreateStoryAssetsResultProps = {
   onReparse: () => void
@@ -57,6 +60,13 @@ export function CreateStoryAssetsResult({ onReparse }: CreateStoryAssetsResultPr
   const [generatingProgress, setGeneratingProgress] = useState<Record<string, number>>({})
   const [generateSession, setGenerateSession] = useState(0)
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([])
+  const {
+    visible: insufficientPointsVisible,
+    requiredPoints: insufficientRequiredPoints,
+    remainingPoints,
+    close: closeInsufficientPoints,
+    tryRequirePoints,
+  } = useInsufficientPoints()
 
   const totalCount = useMemo(
     () => sections.reduce((count, section) => count + section.items.length, 0),
@@ -233,17 +243,19 @@ export function CreateStoryAssetsResult({ onReparse }: CreateStoryAssetsResultPr
       return
     }
 
-    startGenerateRemaining()
+    tryRequirePoints(ASSET_GENERATE_OPTIONS_SHEET.generateRemainingPoints, startGenerateRemaining)
   }
 
   const handleConfirmRedrawAll = () => {
     setRedrawAllConfirmVisible(false)
-    void Taro.showToast({ title: '确认重绘', icon: 'none' })
+    tryRequirePoints(ASSET_GENERATE_OPTIONS_SHEET.redrawAllPoints, () => {
+      void Taro.showToast({ title: '确认重绘', icon: 'none' })
+    })
   }
 
   const handleConfirmReparse = () => {
     setReparseConfirmVisible(false)
-    onReparse()
+    tryRequirePoints(reparsePoints, onReparse)
   }
 
   return (
@@ -292,9 +304,13 @@ export function CreateStoryAssetsResult({ onReparse }: CreateStoryAssetsResultPr
               opacity: isReferenceGenerating ? 0.5 : 1,
             }}
             onClick={() => {
-              if (!isReferenceGenerating) {
-                setGenerateOptionsVisible(true)
+              if (isReferenceGenerating) {
+                return
               }
+
+              tryRequirePoints(generateAllPoints, () => {
+                setGenerateOptionsVisible(true)
+              })
             }}
           >
             <Text className='text-[15px] font-medium leading-normal text-[#ffffff]'>
@@ -326,7 +342,11 @@ export function CreateStoryAssetsResult({ onReparse }: CreateStoryAssetsResultPr
               borderRadius: `${actionButtonRadius}px`,
               borderColor: actionButtonBackground,
             }}
-            onClick={() => setReparseConfirmVisible(true)}
+            onClick={() => {
+              tryRequirePoints(reparsePoints, () => {
+                setReparseConfirmVisible(true)
+              })
+            }}
           >
             <Text className='text-[15px] font-medium leading-normal text-[#ffffff]'>重新解析</Text>
             <Image
@@ -376,6 +396,13 @@ export function CreateStoryAssetsResult({ onReparse }: CreateStoryAssetsResultPr
         visible={reparseConfirmVisible}
         onClose={() => setReparseConfirmVisible(false)}
         onConfirm={handleConfirmReparse}
+      />
+
+      <InsufficientPointsPopup
+        visible={insufficientPointsVisible}
+        remainingPoints={remainingPoints}
+        requiredPoints={insufficientRequiredPoints}
+        onClose={closeInsufficientPoints}
       />
     </>
   )

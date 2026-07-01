@@ -103,6 +103,10 @@ export function splitStoryboardGenerateTag(tagText: string) {
   return { aspectRatio, resolution, imageCount }
 }
 
+export function getStoryboardGenerateRequiredPoints(imageCount: number) {
+  return STORYBOARD_EDITOR_PAGE.generateCostPerImage * imageCount
+}
+
 export const STORYBOARD_TITLE_MAX_LENGTH = 20
 
 export const STORYBOARD_EDITOR_PAGE = {

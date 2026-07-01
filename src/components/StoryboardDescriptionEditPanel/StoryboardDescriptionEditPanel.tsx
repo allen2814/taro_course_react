@@ -13,6 +13,7 @@ type StoryboardDescriptionEditPanelProps = {
   onStyleClick?: () => void
   onMentionClick?: () => void
   onAddClick?: () => void
+  onGenerate?: () => void
 }
 
 export function StoryboardDescriptionEditPanel({
@@ -25,6 +26,7 @@ export function StoryboardDescriptionEditPanel({
   onStyleClick,
   onMentionClick,
   onAddClick,
+  onGenerate,
 }: StoryboardDescriptionEditPanelProps) {
   const sheet = STORYBOARD_EDITOR_PAGE.descriptionEditSheet
 
@@ -92,6 +94,7 @@ export function StoryboardDescriptionEditPanel({
           onTagClick={onTagClick}
           onStyleClick={onStyleClick}
           onMentionClick={onMentionClick}
+          onGenerate={onGenerate}
         />
       </View>
     </View>

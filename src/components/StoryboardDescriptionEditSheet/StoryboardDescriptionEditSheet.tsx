@@ -15,6 +15,7 @@ type StoryboardDescriptionEditSheetProps = {
   onStyleClick?: () => void
   onMentionClick?: () => void
   onAddClick?: () => void
+  onGenerate?: () => void
 }
 
 export function StoryboardDescriptionEditSheet({
@@ -28,6 +29,7 @@ export function StoryboardDescriptionEditSheet({
   onStyleClick,
   onMentionClick,
   onAddClick,
+  onGenerate,
 }: StoryboardDescriptionEditSheetProps) {
   const [draft, setDraft] = useState(value)
   const sheet = STORYBOARD_EDITOR_PAGE.descriptionEditSheet
@@ -81,6 +83,7 @@ export function StoryboardDescriptionEditSheet({
               onStyleClick={onStyleClick}
               onMentionClick={onMentionClick}
               onAddClick={onAddClick}
+              onGenerate={onGenerate}
             />
           </View>
         </View>

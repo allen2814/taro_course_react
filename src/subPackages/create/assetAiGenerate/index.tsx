@@ -3,7 +3,9 @@ import Taro, { useRouter } from '@tarojs/taro'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { AssetAiPromptEditPopup } from '@/components/AssetAiPromptEditPopup/AssetAiPromptEditPopup'
+import { InsufficientPointsPopup } from '@/components/InsufficientPointsPopup/InsufficientPointsPopup'
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
+import { useInsufficientPoints } from '@/hooks/useInsufficientPoints'
 import type { AssetParseItemType } from '@/constants/assetParseCopy'
 import {
   ASSET_AI_GENERATE_PAGE,
@@ -42,6 +44,13 @@ export default function AssetAiGeneratePage() {
   const [selectedResultId, setSelectedResultId] = useState<string | null>(null)
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([])
   const pendingResultIdRef = useRef('')
+  const {
+    visible: insufficientPointsVisible,
+    requiredPoints: insufficientRequiredPoints,
+    remainingPoints,
+    close: closeInsufficientPoints,
+    tryRequirePoints,
+  } = useInsufficientPoints()
 
   const {
     background,
@@ -150,16 +159,19 @@ export default function AssetAiGeneratePage() {
       return
     }
 
-    setPrompt(draftPrompt.trim())
-    setPromptEditVisible(false)
-    startGenerate()
+    tryRequirePoints(generatePoints, () => {
+      setPrompt(draftPrompt.trim())
+      setPromptEditVisible(false)
+      startGenerate()
+    })
   }
 
   const handleRedraw = () => {
     if (!prompt.trim()) {
       return
     }
-    startGenerate()
+
+    tryRequirePoints(generatePoints, startGenerate)
   }
 
   const handleConfirm = () => {
@@ -407,6 +419,13 @@ export default function AssetAiGeneratePage() {
         onClose={() => setPromptEditVisible(false)}
         onChange={setDraftPrompt}
         onGenerate={handleGenerate}
+      />
+
+      <InsufficientPointsPopup
+        visible={insufficientPointsVisible}
+        remainingPoints={remainingPoints}
+        requiredPoints={insufficientRequiredPoints}
+        onClose={closeInsufficientPoints}
       />
     </SecondaryPageLayout>
   )

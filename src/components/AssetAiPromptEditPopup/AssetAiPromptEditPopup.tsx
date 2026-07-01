@@ -96,7 +96,11 @@ export function AssetAiPromptEditPopup({
             className='box-border flex w-full shrink-0 flex-row items-center justify-end'
             style={{ marginTop: '8px', gap: `${popup.bottomRowGap}px` }}
           >
-            <View className='box-border flex shrink-0 flex-row items-center' style={{ gap: '4px' }}>
+            <View
+              className='box-border flex shrink-0 flex-row items-center'
+              style={{ gap: '4px' }}
+              onClick={onGenerate}
+            >
               <Text className='text-[13px] font-medium leading-normal text-[#ffffff]'>
                 {consumeLabel}
               </Text>

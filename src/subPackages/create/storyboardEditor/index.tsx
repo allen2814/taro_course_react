@@ -2,8 +2,10 @@ import { Image, ScrollView, Text, View } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import { useMemo, useState } from 'react'
 
+import { InsufficientPointsPopup } from '@/components/InsufficientPointsPopup/InsufficientPointsPopup'
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
 import { SelectArtStylePopup } from '@/components/SelectArtStylePopup/SelectArtStylePopup'
+import { useInsufficientPoints } from '@/hooks/useInsufficientPoints'
 import { StoryboardDescriptionControls } from '@/components/StoryboardDescriptionControls/StoryboardDescriptionControls'
 import { StoryboardDescriptionEditSheet } from '@/components/StoryboardDescriptionEditSheet/StoryboardDescriptionEditSheet'
 import {
@@ -26,6 +28,7 @@ import {
 import {
   decodeStoryboardEditorTitle,
   formatStoryboardGenerateTag,
+  getStoryboardGenerateRequiredPoints,
   STORYBOARD_EDITOR_PAGE,
   type StoryboardEditorTabKey,
   type StoryboardReferenceAddActionKey,
@@ -259,6 +262,13 @@ export default function StoryboardEditorPage() {
   const [referenceAddSheetVisible, setReferenceAddSheetVisible] = useState(false)
   const [historyRecordPickerVisible, setHistoryRecordPickerVisible] = useState(false)
   const [artStylePopupVisible, setArtStylePopupVisible] = useState(false)
+  const {
+    visible: insufficientPointsVisible,
+    requiredPoints: insufficientRequiredPoints,
+    remainingPoints,
+    close: closeInsufficientPoints,
+    tryRequirePoints,
+  } = useInsufficientPoints()
   const [generateSettings, setGenerateSettings] = useState<StoryboardGenerateSettings>(() =>
     createDefaultStoryboardGenerateSettings(),
   )
@@ -294,6 +304,12 @@ export default function StoryboardEditorPage() {
 
   const handleArtStyleSelect = (style: ArtStyleOption) => {
     setGenerateSettings((prev) => ({ ...prev, artStyleId: style.id }))
+  }
+
+  const handleGenerate = () => {
+    tryRequirePoints(getStoryboardGenerateRequiredPoints(generateSettings.imageCount), () => {
+      void Taro.showToast({ title: '生成', icon: 'none' })
+    })
   }
 
   const handleReferenceAddAction = (action: StoryboardReferenceAddActionKey) => {
@@ -517,6 +533,7 @@ export default function StoryboardEditorPage() {
         onStyleClick={openArtStylePicker}
         onMentionClick={openMentionPicker}
         onAddClick={openReferenceAddSheet}
+        onGenerate={handleGenerate}
       />
 
       <StoryboardGenerateSettingsSheet
@@ -527,6 +544,7 @@ export default function StoryboardEditorPage() {
         onOpenArtStylePicker={openArtStylePicker}
         onMentionClick={openMentionPicker}
         onAddClick={openReferenceAddSheet}
+        onGenerate={handleGenerate}
       />
 
       <StoryboardMentionPickerSheet
@@ -539,6 +557,7 @@ export default function StoryboardEditorPage() {
         onTagClick={openGenerateSettings}
         onStyleClick={openArtStylePicker}
         onAddClick={openReferenceAddSheet}
+        onGenerate={handleGenerate}
       />
 
       <StoryboardReferenceAddActionSheet
@@ -559,6 +578,13 @@ export default function StoryboardEditorPage() {
         zIndex={10003}
         onClose={() => setArtStylePopupVisible(false)}
         onSelect={handleArtStyleSelect}
+      />
+
+      <InsufficientPointsPopup
+        visible={insufficientPointsVisible}
+        remainingPoints={remainingPoints}
+        requiredPoints={insufficientRequiredPoints}
+        onClose={closeInsufficientPoints}
       />
     </SecondaryPageLayout>
   )

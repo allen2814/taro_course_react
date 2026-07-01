@@ -14,7 +14,9 @@ import { CREATE_STORY_SCRIPT_STEP } from '@/constants/createStoryScript'
 import { CREATE_STORY_ASSETS_STEP } from '@/constants/createStoryAssets'
 import { CreateStoryStoryboardFooter } from '@/components/CreateStoryStoryboardFooter/CreateStoryStoryboardFooter'
 import { CreateStoryStoryboardStep } from '@/components/CreateStoryStoryboardStep/CreateStoryStoryboardStep'
+import { InsufficientPointsPopup } from '@/components/InsufficientPointsPopup/InsufficientPointsPopup'
 import { CREATE_STORY_STORYBOARD_STEP } from '@/constants/createStoryStoryboard'
+import { useInsufficientPoints } from '@/hooks/useInsufficientPoints'
 import {
   CREATE_STORY_PAGE,
   DEFAULT_ART_STYLE,
@@ -34,6 +36,13 @@ export default function CreateStoryPage() {
   const [assetsParseKey, setAssetsParseKey] = useState(0)
   const [storyboardGenerated, setStoryboardGenerated] = useState(false)
   const [storyboardGenerateKey, setStoryboardGenerateKey] = useState(0)
+  const {
+    visible: insufficientPointsVisible,
+    requiredPoints: insufficientRequiredPoints,
+    remainingPoints,
+    close: closeInsufficientPoints,
+    tryRequirePoints,
+  } = useInsufficientPoints()
 
   const { footerButtonHeight, footerButtonBottom } = CREATE_STORY_PAGE
   const { footerBottom, analyzeButtonHeight } = CREATE_STORY_SCRIPT_STEP
@@ -79,12 +88,15 @@ export default function CreateStoryPage() {
     if (!scriptContent.trim()) {
       return
     }
-    setMaxCompletedStep((prev) => Math.max(prev, 1))
-    setAssetsParsed(false)
-    setAssetsParseKey((prev) => prev + 1)
-    if (activeStep < CREATE_STORY_PAGE.steps.length - 1) {
-      setActiveStep(2)
-    }
+
+    tryRequirePoints(CREATE_STORY_SCRIPT_STEP.analyzePoints, () => {
+      setMaxCompletedStep((prev) => Math.max(prev, 1))
+      setAssetsParsed(false)
+      setAssetsParseKey((prev) => prev + 1)
+      if (activeStep < CREATE_STORY_PAGE.steps.length - 1) {
+        setActiveStep(2)
+      }
+    })
   }
 
   const handleAssetsPrev = () => {
@@ -92,12 +104,14 @@ export default function CreateStoryPage() {
   }
 
   const handleAssetsStoryboard = () => {
-    setMaxCompletedStep((prev) => Math.max(prev, 2))
-    setStoryboardGenerated(false)
-    setStoryboardGenerateKey((prev) => prev + 1)
-    if (activeStep < CREATE_STORY_PAGE.steps.length - 1) {
-      setActiveStep(3)
-    }
+    tryRequirePoints(CREATE_STORY_ASSETS_STEP.storyboardPoints, () => {
+      setMaxCompletedStep((prev) => Math.max(prev, 2))
+      setStoryboardGenerated(false)
+      setStoryboardGenerateKey((prev) => prev + 1)
+      if (activeStep < CREATE_STORY_PAGE.steps.length - 1) {
+        setActiveStep(3)
+      }
+    })
   }
 
   const handleStoryboardPrev = () => {
@@ -196,10 +210,19 @@ export default function CreateStoryPage() {
             storyboardCount={CREATE_STORY_STORYBOARD_STEP.mockItems.length}
             onPrev={handleStoryboardPrev}
             onBatchGenerate={() => {
-              void Taro.showToast({ title: '批量生成分镜', icon: 'none' })
+              tryRequirePoints(CREATE_STORY_STORYBOARD_STEP.batchGeneratePoints, () => {
+                void Taro.showToast({ title: '批量生成分镜', icon: 'none' })
+              })
             }}
           />
         ) : null}
+
+        <InsufficientPointsPopup
+          visible={insufficientPointsVisible}
+          remainingPoints={remainingPoints}
+          requiredPoints={insufficientRequiredPoints}
+          onClose={closeInsufficientPoints}
+        />
       </View>
     </SecondaryPageLayout>
   )

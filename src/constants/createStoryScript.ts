@@ -15,6 +15,7 @@ export const CREATE_STORY_SCRIPT_STEP = {
   prevButtonBorderColor: '#6366F1',
   analyzeButtonWidth: 191,
   analyzeButtonHeight: 52,
+  analyzePoints: 5,
   maxLength: 5000,
   toolbarButtonGap: 8,
   aiOptimizeWidth: 73,
