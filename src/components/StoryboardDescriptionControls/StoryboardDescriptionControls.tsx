@@ -5,16 +5,36 @@ import { STORYBOARD_EDITOR_PAGE } from '@/constants/storyboardEditor'
 
 type StoryboardDescriptionControlsProps = {
   tagText: string
+  styleLabel?: string
   descriptionValue?: string
   onTagClick?: () => void
+  onStyleClick?: () => void
   onMentionClick?: () => void
   onGenerate?: () => void
 }
 
+function TagDivider() {
+  const { tagGap, tagDividerWidth, tagDividerHeight, tagDividerColor } = STORYBOARD_EDITOR_PAGE
+
+  return (
+    <View
+      className='shrink-0'
+      style={{
+        width: `${tagDividerWidth}px`,
+        height: `${tagDividerHeight}px`,
+        marginRight: `${tagGap}px`,
+        backgroundColor: tagDividerColor,
+      }}
+    />
+  )
+}
+
 export function StoryboardDescriptionControls({
   tagText,
+  styleLabel,
   descriptionValue = '',
   onTagClick,
+  onStyleClick,
   onMentionClick,
   onGenerate,
 }: StoryboardDescriptionControlsProps) {
@@ -24,9 +44,6 @@ export function StoryboardDescriptionControls({
     tagGap,
     tagRadius,
     tagBackground,
-    tagDividerWidth,
-    tagDividerHeight,
-    tagDividerColor,
     mentionIconSize,
     tagToMentionGap,
     generateCostPerImage,
@@ -52,38 +69,44 @@ export function StoryboardDescriptionControls({
     void Taro.showToast({ title: '生成', icon: 'none' })
   }
 
+  const handleTagPartClick = (event: { stopPropagation: () => void }) => {
+    event.stopPropagation()
+    onTagClick?.()
+  }
+
+  const handleStyleClick = (event: { stopPropagation: () => void }) => {
+    event.stopPropagation()
+    onStyleClick?.()
+  }
+
   return (
     <View className='box-border flex w-full flex-row items-center'>
-      <View className='box-border flex shrink-0 flex-row items-center'>
+      <View className='box-border flex min-w-0 shrink flex-row items-center'>
         <View
-          className='box-border inline-flex flex-row items-center'
+          className='box-border inline-flex max-w-full flex-row items-center'
           style={{
             padding: `${tagPaddingY}px ${tagPaddingX}px`,
             gap: `${tagGap}px`,
             borderRadius: `${tagRadius}px`,
             backgroundColor: tagBackground,
           }}
-          onClick={(event) => {
-            event.stopPropagation()
-            onTagClick?.()
-          }}
         >
           {tagParts.map((item, index) => (
-            <View key={`${item}-${index}`} className='box-border flex flex-row items-center'>
-              {index > 0 ? (
-                <View
-                  className='shrink-0'
-                  style={{
-                    width: `${tagDividerWidth}px`,
-                    height: `${tagDividerHeight}px`,
-                    marginRight: `${tagGap}px`,
-                    backgroundColor: tagDividerColor,
-                  }}
-                />
-              ) : null}
+            <View
+              key={`${item}-${index}`}
+              className='box-border flex shrink-0 flex-row items-center'
+              onClick={handleTagPartClick}
+            >
+              {index > 0 ? <TagDivider /> : null}
               <Text className='text-[11px] font-medium leading-normal text-[#f7f7f7]'>{item}</Text>
             </View>
           ))}
+          {styleLabel ? (
+            <View className='box-border flex shrink-0 flex-row items-center' onClick={handleStyleClick}>
+              <TagDivider />
+              <Text className='text-[11px] font-medium leading-normal text-[#f7f7f7]'>{styleLabel}</Text>
+            </View>
+          ) : null}
         </View>
 
         <Image

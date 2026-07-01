@@ -12,9 +12,11 @@ type StoryboardMentionPickerSheetProps = {
   visible: boolean
   value: string
   tagText: string
+  styleLabel?: string
   onClose: () => void
   onChange: (value: string) => void
   onTagClick?: () => void
+  onStyleClick?: () => void
   onAddClick?: () => void
   onSelectMention?: (item: AssetParseListItem) => void
 }
@@ -23,9 +25,11 @@ export function StoryboardMentionPickerSheet({
   visible,
   value,
   tagText,
+  styleLabel,
   onClose,
   onChange,
   onTagClick,
+  onStyleClick,
   onAddClick,
   onSelectMention,
 }: StoryboardMentionPickerSheetProps) {
@@ -86,9 +90,11 @@ export function StoryboardMentionPickerSheet({
             <StoryboardDescriptionEditPanel
               value={draft}
               tagText={tagText}
+              styleLabel={styleLabel}
               autoFocus
               onChange={setDraft}
               onTagClick={onTagClick}
+              onStyleClick={onStyleClick}
               onAddClick={onAddClick}
             />
           </View>

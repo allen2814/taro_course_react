@@ -4,6 +4,7 @@ import Taro from '@tarojs/taro'
 import {
   ART_STYLE_OPTIONS,
   CREATE_STORY_PAGE,
+  getArtStyleGridItemSize,
   type ArtStyleOption,
 } from '@/constants/createStory'
 import { CUSTOM_ART_STYLE_PAGE } from '@/constants/customArtStyle'
@@ -12,8 +13,23 @@ type SelectArtStylePopupProps = {
   visible: boolean
   selectedId: string
   locked: boolean
+  zIndex?: number
   onClose: () => void
   onSelect: (style: ArtStyleOption) => void
+}
+
+type ArtStyleGridItem =
+  | { type: 'custom' }
+  | { type: 'style'; style: ArtStyleOption }
+
+function chunkArtStyleGridItems(items: ArtStyleGridItem[], columns: number) {
+  const rows: ArtStyleGridItem[][] = []
+
+  for (let index = 0; index < items.length; index += columns) {
+    rows.push(items.slice(index, index + columns))
+  }
+
+  return rows
 }
 
 function ArtStyleNotice() {
@@ -37,7 +53,13 @@ function ArtStyleNotice() {
   )
 }
 
-function CustomStyleItem({ popup }: { popup: (typeof CREATE_STORY_PAGE)['artStylePopup'] }) {
+function CustomStyleItem({
+  popup,
+  itemSize,
+}: {
+  popup: (typeof CREATE_STORY_PAGE)['artStylePopup']
+  itemSize: number
+}) {
   const handleClick = () => {
     void Taro.navigateTo({ url: CUSTOM_ART_STYLE_PAGE.path })
   }
@@ -46,8 +68,8 @@ function CustomStyleItem({ popup }: { popup: (typeof CREATE_STORY_PAGE)['artStyl
     <View
       className='box-border flex shrink-0 flex-col items-center'
       style={{
-        width: `${popup.itemSize}px`,
-        height: `${popup.itemSize}px`,
+        width: `${itemSize}px`,
+        height: `${itemSize}px`,
         borderRadius: `${popup.itemRadius}px`,
         border: `2px solid ${popup.itemBorderDefault}`,
         backgroundColor: popup.customItemBackground,
@@ -78,19 +100,21 @@ function ArtStyleItem({
   style,
   selected,
   popup,
+  itemSize,
   onSelect,
 }: {
   style: ArtStyleOption
   selected: boolean
   popup: (typeof CREATE_STORY_PAGE)['artStylePopup']
+  itemSize: number
   onSelect: (style: ArtStyleOption) => void
 }) {
   return (
     <View
       className='relative box-border shrink-0 overflow-hidden'
       style={{
-        width: `${popup.itemSize}px`,
-        height: `${popup.itemSize}px`,
+        width: `${itemSize}px`,
+        height: `${itemSize}px`,
         borderRadius: `${popup.itemRadius}px`,
         border: `2px solid ${selected ? popup.itemBorderSelected : popup.itemBorderDefault}`,
         boxShadow: selected ? popup.itemSelectedShadow : undefined,
@@ -98,11 +122,7 @@ function ArtStyleItem({
       onClick={() => onSelect(style)}
     >
       <Image
-        className='absolute left-0 block w-full'
-        style={{
-          height: '137.037%',
-          top: selected ? `${popup.coverOffsetSelected}px` : `${popup.coverOffsetDefault}px`,
-        }}
+        className='absolute inset-0 block h-full w-full'
         src={style.cover}
         mode='aspectFill'
       />
@@ -119,14 +139,57 @@ function ArtStyleItem({
   )
 }
 
+function ArtStyleGridCell({
+  item,
+  popup,
+  itemSize,
+  selectedId,
+  onSelect,
+}: {
+  item: ArtStyleGridItem
+  popup: (typeof CREATE_STORY_PAGE)['artStylePopup']
+  itemSize: number
+  selectedId: string
+  onSelect: (style: ArtStyleOption) => void
+}) {
+  if (item.type === 'custom') {
+    return <CustomStyleItem popup={popup} itemSize={itemSize} />
+  }
+
+  return (
+    <ArtStyleItem
+      style={item.style}
+      selected={selectedId === item.style.id}
+      popup={popup}
+      itemSize={itemSize}
+      onSelect={onSelect}
+    />
+  )
+}
+
 export function SelectArtStylePopup({
   visible,
   selectedId,
   locked,
+  zIndex = 9999,
   onClose,
   onSelect,
 }: SelectArtStylePopupProps) {
   const popup = CREATE_STORY_PAGE.artStylePopup
+  const itemSize = getArtStyleGridItemSize()
+  const gridItems: ArtStyleGridItem[] = [
+    { type: 'custom' },
+    ...ART_STYLE_OPTIONS.map((style) => ({ type: 'style' as const, style })),
+  ]
+  const gridRows = chunkArtStyleGridItems(gridItems, popup.listColumns)
+  const listScrollHeight =
+    popup.height -
+    popup.paddingTop -
+    popup.paddingBottom -
+    popup.titleToNoticeGap -
+    popup.noticeHeight -
+    popup.noticeToListGap -
+    24
 
   if (!visible) return null
 
@@ -140,26 +203,28 @@ export function SelectArtStylePopup({
   }
 
   return (
-    <View className='fixed inset-0 z-[9999] box-border'>
+    <View className='fixed inset-0 box-border' style={{ zIndex }}>
       <View className='absolute inset-0 bg-black/50' catchMove onClick={onClose} />
       <View
-        className='absolute bottom-0 left-0 box-border w-full overflow-hidden'
+        className='absolute bottom-0 left-0 box-border flex w-full flex-col overflow-hidden'
         style={{
           height: `${popup.height}px`,
           backgroundColor: popup.background,
           paddingTop: `${popup.paddingTop}px`,
           paddingLeft: `${popup.paddingX}px`,
           paddingRight: `${popup.paddingX}px`,
+          paddingBottom: `${popup.paddingBottom}px`,
           borderTopLeftRadius: `${popup.borderRadiusTop}px`,
           borderTopRightRadius: `${popup.borderRadiusTop}px`,
         }}
         catchMove
       >
-        <Text className='block w-full text-left text-[17px] font-bold leading-normal text-[#f7f7f7] opacity-90'>
+        <Text className='block w-full shrink-0 text-left text-[17px] font-bold leading-normal text-[#f7f7f7] opacity-90'>
           选择美术风格
         </Text>
 
         <View
+          className='box-border shrink-0'
           style={{
             width: `${CREATE_STORY_PAGE.contentWidth}px`,
             minHeight: `${popup.noticeHeight}px`,
@@ -184,32 +249,44 @@ export function SelectArtStylePopup({
         </View>
 
         <ScrollView
-          scrollX
+          scrollY
           enhanced
-          enableFlex
           showScrollbar={false}
-          className='box-border w-full'
-          style={{ marginTop: `${popup.noticeToListGap}px` }}
+          className='box-border min-h-0 w-full shrink-0 pb-12'
+          style={{
+            marginTop: `${popup.noticeToListGap}px`,
+            height: `${listScrollHeight}px`,
+          }}
         >
-          <View className='box-border flex flex-row items-start'>
-            <View style={{ marginRight: `${popup.itemGap}px` }}>
-              <CustomStyleItem popup={popup} />
-            </View>
-            {ART_STYLE_OPTIONS.map((style, index) => (
+          <View
+            className='box-border w-full'
+            style={{ width: `${CREATE_STORY_PAGE.contentWidth}px` }}
+          >
+            {gridRows.map((row, rowIndex) => (
               <View
-                key={style.id}
-                style={
-                  index < ART_STYLE_OPTIONS.length - 1
-                    ? { marginRight: `${popup.itemGap}px` }
-                    : undefined
-                }
+                key={`art-style-row-${rowIndex}`}
+                className='box-border flex w-full flex-row'
+                style={{
+                  marginTop: rowIndex > 0 ? `${popup.itemGap}px` : undefined,
+                }}
               >
-                <ArtStyleItem
-                  style={style}
-                  selected={selectedId === style.id}
-                  popup={popup}
-                  onSelect={handleSelect}
-                />
+                {row.map((item, columnIndex) => (
+                  <View
+                    key={item.type === 'custom' ? 'custom' : item.style.id}
+                    className='box-border shrink-0'
+                    style={{
+                      marginLeft: columnIndex > 0 ? `${popup.itemGap}px` : undefined,
+                    }}
+                  >
+                    <ArtStyleGridCell
+                      item={item}
+                      popup={popup}
+                      itemSize={itemSize}
+                      selectedId={selectedId}
+                      onSelect={handleSelect}
+                    />
+                  </View>
+                ))}
               </View>
             ))}
           </View>

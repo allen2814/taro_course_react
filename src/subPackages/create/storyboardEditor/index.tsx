@@ -3,6 +3,7 @@ import Taro, { useRouter } from '@tarojs/taro'
 import { useMemo, useState } from 'react'
 
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
+import { SelectArtStylePopup } from '@/components/SelectArtStylePopup/SelectArtStylePopup'
 import { StoryboardDescriptionControls } from '@/components/StoryboardDescriptionControls/StoryboardDescriptionControls'
 import { StoryboardDescriptionEditSheet } from '@/components/StoryboardDescriptionEditSheet/StoryboardDescriptionEditSheet'
 import {
@@ -18,6 +19,10 @@ import {
 import { StoryboardHistoryRecordPickerSheet } from '@/components/StoryboardHistoryRecordPickerSheet/StoryboardHistoryRecordPickerSheet'
 import { StoryboardTitleEditPopup } from '@/components/StoryboardTitleEditPopup/StoryboardTitleEditPopup'
 import { formatStoryboardIndex } from '@/constants/createStoryStoryboard'
+import {
+  getArtStyleById,
+  type ArtStyleOption,
+} from '@/constants/createStory'
 import {
   decodeStoryboardEditorTitle,
   formatStoryboardGenerateTag,
@@ -253,6 +258,7 @@ export default function StoryboardEditorPage() {
   const [mentionPickerVisible, setMentionPickerVisible] = useState(false)
   const [referenceAddSheetVisible, setReferenceAddSheetVisible] = useState(false)
   const [historyRecordPickerVisible, setHistoryRecordPickerVisible] = useState(false)
+  const [artStylePopupVisible, setArtStylePopupVisible] = useState(false)
   const [generateSettings, setGenerateSettings] = useState<StoryboardGenerateSettings>(() =>
     createDefaultStoryboardGenerateSettings(),
   )
@@ -263,6 +269,7 @@ export default function StoryboardEditorPage() {
     generateSettings.resolution,
     generateSettings.imageCount,
   )
+  const selectedArtStyle = getArtStyleById(generateSettings.artStyleId)
 
   const openGenerateSettings = () => {
     setDescriptionEditVisible(false)
@@ -279,6 +286,14 @@ export default function StoryboardEditorPage() {
 
   const openReferenceAddSheet = () => {
     setReferenceAddSheetVisible(true)
+  }
+
+  const openArtStylePicker = () => {
+    setArtStylePopupVisible(true)
+  }
+
+  const handleArtStyleSelect = (style: ArtStyleOption) => {
+    setGenerateSettings((prev) => ({ ...prev, artStyleId: style.id }))
   }
 
   const handleReferenceAddAction = (action: StoryboardReferenceAddActionKey) => {
@@ -465,7 +480,9 @@ export default function StoryboardEditorPage() {
             >
               <StoryboardDescriptionControls
                 tagText={tagText}
+                styleLabel={selectedArtStyle.label}
                 onTagClick={openGenerateSettings}
+                onStyleClick={openArtStylePicker}
                 onMentionClick={openMentionPicker}
               />
             </View>
@@ -493,9 +510,11 @@ export default function StoryboardEditorPage() {
         visible={descriptionEditVisible}
         value={description}
         tagText={tagText}
+        styleLabel={selectedArtStyle.label}
         onClose={() => setDescriptionEditVisible(false)}
         onChange={setDescription}
         onTagClick={openGenerateSettings}
+        onStyleClick={openArtStylePicker}
         onMentionClick={openMentionPicker}
         onAddClick={openReferenceAddSheet}
       />
@@ -505,6 +524,7 @@ export default function StoryboardEditorPage() {
         settings={{ ...generateSettings, description }}
         onClose={() => setGenerateSettingsVisible(false)}
         onChange={handleGenerateSettingsChange}
+        onOpenArtStylePicker={openArtStylePicker}
         onMentionClick={openMentionPicker}
         onAddClick={openReferenceAddSheet}
       />
@@ -513,9 +533,11 @@ export default function StoryboardEditorPage() {
         visible={mentionPickerVisible}
         value={description}
         tagText={tagText}
+        styleLabel={selectedArtStyle.label}
         onClose={() => setMentionPickerVisible(false)}
         onChange={handleMentionPickerChange}
         onTagClick={openGenerateSettings}
+        onStyleClick={openArtStylePicker}
         onAddClick={openReferenceAddSheet}
       />
 
@@ -528,6 +550,15 @@ export default function StoryboardEditorPage() {
       <StoryboardHistoryRecordPickerSheet
         visible={historyRecordPickerVisible}
         onClose={() => setHistoryRecordPickerVisible(false)}
+      />
+
+      <SelectArtStylePopup
+        visible={artStylePopupVisible}
+        selectedId={generateSettings.artStyleId}
+        locked={false}
+        zIndex={10003}
+        onClose={() => setArtStylePopupVisible(false)}
+        onSelect={handleArtStyleSelect}
       />
     </SecondaryPageLayout>
   )

@@ -7,19 +7,110 @@ export type ArtStyleOption = {
   isRealistic?: boolean
 }
 
-const ART_STYLE_COVER_2D =
-  'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png'
-const ART_STYLE_COVER_3D =
-  'http://oss-api-audio.zuidie.net/h5/drama/7683829e648fdee6c1dcc35f486d566b/423453986f613c3ad491822b75b9e595.png'
-const ART_STYLE_COVER_REALISTIC =
-  'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png'
-
 export const ART_STYLE_OPTIONS: ArtStyleOption[] = [
-  { id: '2d-anime', label: '2D动漫', cover: ART_STYLE_COVER_2D },
-  { id: '3d-anime', label: '3D动漫', cover: ART_STYLE_COVER_3D },
-  { id: 'realistic', label: '真人写实', cover: ART_STYLE_COVER_REALISTIC, isRealistic: true },
-  { id: 'ink-wash', label: '水墨风', cover: ART_STYLE_COVER_2D },
-  { id: 'pixel', label: '像素风', cover: ART_STYLE_COVER_3D },
+  {
+    id: '2d-style',
+    label: '2D风格',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/e17970374f3740db5dc2a2815ffa93ee/bd6d2fbf4472116ee20f00dce3c3fe97.png',
+  },
+  {
+    id: '3d-anime',
+    label: '3D动漫',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/a567b61af692edc3260d49141f6eba60/76d60c0c49328de75606bdb8c49f4613.png',
+  },
+  {
+    id: 'realistic',
+    label: '真人写实',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/f7cfbc71b7cfb2e425bce97f1815be85/3d77a9caceff065807729e5b092c25e9.png',
+    isRealistic: true,
+  },
+  {
+    id: 'cyber-flat',
+    label: '赛博平涂',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/b1df65b6badf9dea517408a43da657f8/410bea16b6c73fec08f46ec1d545ac40.png',
+  },
+  {
+    id: 'gu-feng-xian-xia',
+    label: '古风仙侠',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/603caca986ae5e64266b5eba2d6e8f28/ad441ad8a8504d5eef80d15616080351.png',
+  },
+  {
+    id: 'korean-comic',
+    label: '韩系漫画',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/4eb40543e40cd0cf73feb75399c8a350/4e9807a1764a3398a719b7769b797219.png',
+  },
+  {
+    id: 'gothic-dark',
+    label: '哥特暗黑',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/7ad1fe2cb82ad358f0bcf50e84d4b604/18bfb77fd245c1afb5100230bf191694.png',
+  },
+  {
+    id: 'ink-wash',
+    label: '水墨国风',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/88ba5fafe029e153b1271a21a7cdffab/d3641a3880ba00535518cda12767176d.png',
+  },
+  {
+    id: 'ghibli',
+    label: '吉卜力',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/bfe03fb307b8de6570a0a2cd8eed3882/3bb58f7f2782ed4712c6b288edfd0409.png',
+  },
+  {
+    id: 'chibi-comic',
+    label: 'Q版漫画',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/5d38af3b7a133e70f4233e95aaea654e/5c631b273e3969c8e2a13cb1aa8d7886.png',
+  },
+  {
+    id: 'chibi-3d',
+    label: 'Q版3D',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/3b24ddc3ec383d56a70046e8e90608fc/67f4605fbd2cfb056deb6d99ac12e277.png',
+  },
+  {
+    id: 'cel-shading',
+    label: '赛璐璐',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/56ccabd6ee91bcee34f7590f56048092/e0986120b686957971d8ec751e7e5190.png',
+  },
+  {
+    id: 'shinkai',
+    label: '新海诚',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/7377337b2680d5f43d6345584247c8a6/f88a84a042db32f611a1cae33ec5539e.png',
+  },
+  {
+    id: 'cg-render',
+    label: 'CG渲染',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/b4facb4f9ded77063d0f3a23c5792f32/be7f43d97dc65ef13797ba2be68d0587.png',
+  },
+  {
+    id: 'retro-american-comic',
+    label: '复古美漫',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/0ceac8aca2bf9544bb517aee0e53463d/5bd6d1011ac892dd4772538d86133c82.png',
+  },
+  {
+    id: 'oil-painting',
+    label: '油画厚涂',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/18441e32923fda22e3305160793aaa6b/c38aff989c7619ade065933df1e12a95.png',
+  },
+  {
+    id: 'pixar',
+    label: '皮克斯动画',
+    cover:
+      'http://oss-api-audio.zuidie.net/h5/drama/14e383e3b4fc61416822478313fae2c8/0d1511aff42f64ac7a75909c6a9c5a68.png',
+  },
 ]
 
 export const DEFAULT_ART_STYLE = ART_STYLE_OPTIONS[0]
@@ -74,17 +165,19 @@ export const CREATE_STORY_PAGE = {
   },
   artStylePopup: {
     width: 375,
-    height: 460,
+    height: 666,
     borderRadiusTop: 16,
     background: '#242424',
     paddingTop: 20,
     paddingX: 16,
+    paddingBottom: 20,
     titleToNoticeGap: 16,
     noticeHeight: 108,
     noticeRadius: 12,
     noticePaddingY: 16,
     noticePaddingX: 9,
     noticeToListGap: 20,
+    listColumns: 3,
     itemSize: 108,
     itemRadius: 6,
     itemGap: 10,
@@ -162,6 +255,14 @@ const FILM_NAME_INVALID_PATTERN = /[\\/:*?"<>|]/
 
 export function isFilmNameInvalid(value: string) {
   return FILM_NAME_INVALID_PATTERN.test(value)
+}
+
+export function getArtStyleGridItemSize(
+  contentWidth: number = CREATE_STORY_PAGE.contentWidth,
+  columns: number = CREATE_STORY_PAGE.artStylePopup.listColumns,
+  gap: number = CREATE_STORY_PAGE.artStylePopup.itemGap,
+) {
+  return Math.floor((contentWidth - gap * (columns - 1)) / columns)
 }
 
 export function getArtStyleById(id: string): ArtStyleOption {

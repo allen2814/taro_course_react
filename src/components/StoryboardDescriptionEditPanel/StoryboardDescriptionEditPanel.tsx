@@ -6,9 +6,11 @@ import { STORYBOARD_EDITOR_PAGE } from '@/constants/storyboardEditor'
 type StoryboardDescriptionEditPanelProps = {
   value: string
   tagText: string
+  styleLabel?: string
   autoFocus?: boolean
   onChange: (value: string) => void
   onTagClick?: () => void
+  onStyleClick?: () => void
   onMentionClick?: () => void
   onAddClick?: () => void
 }
@@ -16,9 +18,11 @@ type StoryboardDescriptionEditPanelProps = {
 export function StoryboardDescriptionEditPanel({
   value,
   tagText,
+  styleLabel,
   autoFocus = false,
   onChange,
   onTagClick,
+  onStyleClick,
   onMentionClick,
   onAddClick,
 }: StoryboardDescriptionEditPanelProps) {
@@ -83,8 +87,10 @@ export function StoryboardDescriptionEditPanel({
       >
         <StoryboardDescriptionControls
           tagText={tagText}
+          styleLabel={styleLabel}
           descriptionValue={value}
           onTagClick={onTagClick}
+          onStyleClick={onStyleClick}
           onMentionClick={onMentionClick}
         />
       </View>

@@ -1,13 +1,11 @@
 import { Image, ScrollView, Slider, Text, View } from '@tarojs/components'
 import { useEffect, useState } from 'react'
 
-import { SelectArtStylePopup } from '@/components/SelectArtStylePopup/SelectArtStylePopup'
 import { StoryboardDescriptionEditPanel } from '@/components/StoryboardDescriptionEditPanel/StoryboardDescriptionEditPanel'
 import {
   CREATE_STORY_PAGE,
   DEFAULT_ART_STYLE,
   getArtStyleById,
-  type ArtStyleOption,
 } from '@/constants/createStory'
 import {
   STORYBOARD_ASPECT_RATIO_OPTIONS,
@@ -31,6 +29,7 @@ type StoryboardGenerateSettingsSheetProps = {
   settings: StoryboardGenerateSettings
   onClose: () => void
   onChange: (settings: StoryboardGenerateSettings) => void
+  onOpenArtStylePicker?: () => void
   onMentionClick?: () => void
   onAddClick?: () => void
 }
@@ -40,11 +39,11 @@ export function StoryboardGenerateSettingsSheet({
   settings,
   onClose,
   onChange,
+  onOpenArtStylePicker,
   onMentionClick,
   onAddClick,
 }: StoryboardGenerateSettingsSheetProps) {
   const [draft, setDraft] = useState(settings)
-  const [artStylePopupVisible, setArtStylePopupVisible] = useState(false)
   const sheet = STORYBOARD_EDITOR_PAGE.generateSettingsSheet
   const panelConfig = STORYBOARD_EDITOR_PAGE.descriptionEditSheet
   const selectedArtStyle = getArtStyleById(draft.artStyleId)
@@ -78,11 +77,6 @@ export function StoryboardGenerateSettingsSheet({
     onClose()
   }
 
-  const handleArtStyleSelect = (style: ArtStyleOption) => {
-    setDraft((prev) => ({ ...prev, artStyleId: style.id }))
-    setArtStylePopupVisible(false)
-  }
-
   return (
     <View className='fixed inset-0 z-[9998] box-border'>
       <View className='absolute inset-0 bg-black/50' catchMove onClick={handleClose} />
@@ -114,7 +108,9 @@ export function StoryboardGenerateSettingsSheet({
             <StoryboardDescriptionEditPanel
               value={draft.description}
               tagText={currentTagText}
+              styleLabel={selectedArtStyle.label}
               onChange={(description) => setDraft((prev) => ({ ...prev, description }))}
+              onStyleClick={onOpenArtStylePicker}
               onMentionClick={onMentionClick}
               onAddClick={onAddClick}
             />
@@ -293,7 +289,7 @@ export function StoryboardGenerateSettingsSheet({
                   borderRadius: `${CREATE_STORY_PAGE.fieldRadius}px`,
                   backgroundColor: CREATE_STORY_PAGE.fieldBackground,
                 }}
-                onClick={() => setArtStylePopupVisible(true)}
+                onClick={() => onOpenArtStylePicker?.()}
               >
                 <Image
                   className='block shrink-0'
@@ -321,14 +317,6 @@ export function StoryboardGenerateSettingsSheet({
           </ScrollView>
         </View>
       </View>
-
-      <SelectArtStylePopup
-        visible={artStylePopupVisible}
-        selectedId={draft.artStyleId}
-        locked={false}
-        onClose={() => setArtStylePopupVisible(false)}
-        onSelect={handleArtStyleSelect}
-      />
     </View>
   )
 }

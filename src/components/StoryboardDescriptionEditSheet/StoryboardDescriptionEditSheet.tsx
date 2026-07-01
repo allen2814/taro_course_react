@@ -8,9 +8,11 @@ type StoryboardDescriptionEditSheetProps = {
   visible: boolean
   value: string
   tagText: string
+  styleLabel?: string
   onClose: () => void
   onChange: (value: string) => void
   onTagClick?: () => void
+  onStyleClick?: () => void
   onMentionClick?: () => void
   onAddClick?: () => void
 }
@@ -19,9 +21,11 @@ export function StoryboardDescriptionEditSheet({
   visible,
   value,
   tagText,
+  styleLabel,
   onClose,
   onChange,
   onTagClick,
+  onStyleClick,
   onMentionClick,
   onAddClick,
 }: StoryboardDescriptionEditSheetProps) {
@@ -70,9 +74,11 @@ export function StoryboardDescriptionEditSheet({
             <StoryboardDescriptionEditPanel
               value={draft}
               tagText={tagText}
+              styleLabel={styleLabel}
               autoFocus
               onChange={setDraft}
               onTagClick={onTagClick}
+              onStyleClick={onStyleClick}
               onMentionClick={onMentionClick}
               onAddClick={onAddClick}
             />
