@@ -38,12 +38,14 @@ type CreateStoryStoryboardStepProps = {
   generateKey?: number
   generated?: boolean
   onGeneratingComplete?: () => void
+  onRegenerate?: () => void
 }
 
 export function CreateStoryStoryboardStep({
   generateKey = 0,
   generated = false,
   onGeneratingComplete,
+  onRegenerate,
 }: CreateStoryStoryboardStepProps) {
   const [progress, setProgress] = useState(generated ? 100 : 0)
   const [isGenerating, setIsGenerating] = useState(!generated)
@@ -179,6 +181,7 @@ export function CreateStoryStoryboardStep({
           }}
           onItemMore={isReorderMode ? undefined : setActionTarget}
           onMoveItem={handleMoveItem}
+          onRegenerate={onRegenerate}
         />
         <StoryboardItemActionSheet
           visible={Boolean(actionTarget) && !isReorderMode}

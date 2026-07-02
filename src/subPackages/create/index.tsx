@@ -181,6 +181,12 @@ export default function CreateStoryPage() {
               generateKey={storyboardGenerateKey}
               generated={storyboardGenerated}
               onGeneratingComplete={handleStoryboardGeneratingComplete}
+              onRegenerate={() => {
+                tryRequirePoints(CREATE_STORY_STORYBOARD_STEP.regeneratePoints, () => {
+                  setStoryboardGenerated(false)
+                  setStoryboardGenerateKey((prev) => prev + 1)
+                })
+              }}
             />
           ) : null}
         </ScrollView>

@@ -14,6 +14,7 @@ type CreateStoryStoryboardListProps = {
   onEditor?: () => void
   onItemMore?: (item: StoryboardListItem) => void
   onMoveItem?: (item: StoryboardListItem, direction: 'up' | 'down') => void
+  onRegenerate?: () => void
 }
 
 function HeaderActionButton({
@@ -269,12 +270,23 @@ export function CreateStoryStoryboardList({
   onEditor,
   onItemMore,
   onMoveItem,
+  onRegenerate,
 }: CreateStoryStoryboardListProps) {
   const {
     paddingX,
     listTopOffset,
     headerToListGap,
     listItemGap,
+    contentWidth,
+    regenerateButtonTopGap,
+    regenerateButtonWidth,
+    regenerateButtonHeight,
+    regenerateButtonRadius,
+    regenerateButtonBorderColor,
+    regenerateContentGap,
+    regeneratePoints,
+    regenerateStarSize,
+    regenerateLabel,
     icons,
   } = CREATE_STORY_STORYBOARD_STEP
 
@@ -330,6 +342,35 @@ export function CreateStoryStoryboardList({
             />
           </View>
         ))}
+
+        {!isReorderMode && items.length > 0 ? (
+          <View
+            className='box-border flex flex-row items-center justify-center border border-solid'
+            style={{
+              width: `${regenerateButtonWidth}px`,
+              maxWidth: `${contentWidth}px`,
+              height: `${regenerateButtonHeight}px`,
+              marginTop: `${regenerateButtonTopGap}px`,
+              borderRadius: `${regenerateButtonRadius}px`,
+              borderColor: regenerateButtonBorderColor,
+              gap: `${regenerateContentGap}px`,
+            }}
+            onClick={onRegenerate}
+          >
+            <Text className='text-[15px] font-medium leading-normal text-[#f7f7f7]'>
+              {regenerateLabel}
+            </Text>
+            <Image
+              className='block shrink-0'
+              style={{ width: `${regenerateStarSize}px`, height: `${regenerateStarSize}px` }}
+              src={icons.star}
+              mode='aspectFit'
+            />
+            <Text className='text-[15px] font-medium leading-normal text-[#f7f7f7]'>
+              {regeneratePoints}
+            </Text>
+          </View>
+        ) : null}
       </View>
     </View>
   )
