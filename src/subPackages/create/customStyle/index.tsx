@@ -1,14 +1,20 @@
-import { Input, Text, Textarea, View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
 
 import { Banner } from '@/components/Banner/Banner'
+import { CustomArtStyleDescriptionEditPopup } from '@/components/CustomArtStyleDescriptionEditPopup/CustomArtStyleDescriptionEditPopup'
+import { CustomArtStyleExitConfirmPopup } from '@/components/CustomArtStyleExitConfirmPopup/CustomArtStyleExitConfirmPopup'
+import { CustomArtStyleNameEditPopup } from '@/components/CustomArtStyleNameEditPopup/CustomArtStyleNameEditPopup'
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
 import { CUSTOM_ART_STYLE_PAGE } from '@/constants/customArtStyle'
 
 export default function CustomArtStylePage() {
   const [styleName, setStyleName] = useState('')
   const [styleDescription, setStyleDescription] = useState('')
+  const [namePopupVisible, setNamePopupVisible] = useState(false)
+  const [descriptionPopupVisible, setDescriptionPopupVisible] = useState(false)
+  const [exitConfirmVisible, setExitConfirmVisible] = useState(false)
 
   const {
     title,
@@ -33,16 +39,40 @@ export default function CustomArtStylePage() {
     cancelToConfirmGap,
   } = CUSTOM_ART_STYLE_PAGE
 
-  const handleCancel = () => {
+  const hasDraftContent = Boolean(styleName.trim() || styleDescription.trim())
+
+  const navigateBack = () => {
     void Taro.navigateBack()
   }
 
-  const handleConfirm = () => {
+  const handleSaveAndExit = () => {
     if (!styleName.trim()) {
       void Taro.showToast({ title: '请输入风格名称', icon: 'none' })
       return
     }
-    void Taro.navigateBack()
+    navigateBack()
+  }
+
+  const handleCancel = () => {
+    if (hasDraftContent) {
+      setExitConfirmVisible(true)
+      return
+    }
+    navigateBack()
+  }
+
+  const handleConfirm = () => {
+    handleSaveAndExit()
+  }
+
+  const handleDiscardExit = () => {
+    setExitConfirmVisible(false)
+    navigateBack()
+  }
+
+  const handleSaveExit = () => {
+    setExitConfirmVisible(false)
+    handleSaveAndExit()
   }
 
   const footerHeight = footerBottom + confirmButtonHeight + cancelToConfirmGap + 24
@@ -58,8 +88,8 @@ export default function CustomArtStylePage() {
         style={{ paddingLeft: `${paddingX}px`, paddingRight: `${paddingX}px`, paddingBottom: `${footerHeight}px` }}
       >
         <Banner title='风格名称' />
-        <Input
-          className='box-border w-full text-[13px] font-normal leading-normal text-[#f7f7f7]'
+        <View
+          className='box-border flex items-center'
           style={{
             width: `${contentWidth}px`,
             height: `${nameFieldHeight}px`,
@@ -68,16 +98,21 @@ export default function CustomArtStylePage() {
             padding: `${nameFieldPadding}px`,
             boxSizing: 'border-box',
           }}
-          placeholder={namePlaceholder}
-          placeholderClass='text-[13px] font-normal leading-normal text-[#a5a5a5]'
-          value={styleName}
-          onInput={(event) => setStyleName(event.detail.value)}
-        />
+          onClick={() => setNamePopupVisible(true)}
+        >
+          <Text
+            className={`text-[13px] font-normal leading-normal ${
+              styleName ? 'text-[#f7f7f7]' : 'text-[#a5a5a5]'
+            }`}
+          >
+            {styleName || namePlaceholder}
+          </Text>
+        </View>
 
         <View style={{ marginTop: `${sectionGap}px` }}>
           <Banner title='风格描述' />
-          <Textarea
-            className='box-border w-full text-[13px] font-normal leading-normal text-[#f7f7f7]'
+          <View
+            className='box-border'
             style={{
               width: `${contentWidth}px`,
               height: `${descriptionFieldHeight}px`,
@@ -89,12 +124,16 @@ export default function CustomArtStylePage() {
               paddingRight: `${descriptionFieldPaddingX}px`,
               boxSizing: 'border-box',
             }}
-            placeholder={descriptionPlaceholder}
-            placeholderClass='text-[13px] font-normal leading-normal text-[#a5a5a5]'
-            value={styleDescription}
-            maxlength={-1}
-            onInput={(event) => setStyleDescription(event.detail.value)}
-          />
+            onClick={() => setDescriptionPopupVisible(true)}
+          >
+            <Text
+              className={`text-[13px] font-normal leading-normal ${
+                styleDescription ? 'text-[#f7f7f7]' : 'text-[#a5a5a5]'
+              }`}
+            >
+              {styleDescription || descriptionPlaceholder}
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -127,6 +166,26 @@ export default function CustomArtStylePage() {
           取消
         </Text>
       </View>
+
+      <CustomArtStyleNameEditPopup
+        visible={namePopupVisible}
+        value={styleName}
+        onClose={() => setNamePopupVisible(false)}
+        onConfirm={setStyleName}
+      />
+
+      <CustomArtStyleDescriptionEditPopup
+        visible={descriptionPopupVisible}
+        value={styleDescription}
+        onClose={() => setDescriptionPopupVisible(false)}
+        onConfirm={setStyleDescription}
+      />
+
+      <CustomArtStyleExitConfirmPopup
+        visible={exitConfirmVisible}
+        onDiscard={handleDiscardExit}
+        onSave={handleSaveExit}
+      />
     </SecondaryPageLayout>
   )
 }

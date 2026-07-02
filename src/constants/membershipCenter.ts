@@ -73,6 +73,24 @@ export const MEMBERSHIP_CENTER_PAGE = {
   checkboxSize: LOGIN_POPUP.checkboxSize,
   agreementLineHeight: 18.82,
   paymentAgreementUrl: 'https://d.zuidie.net/article/rabbit_u/payment/index.html',
+  estimateNoticeSheet: {
+    width: 375,
+    height: 251,
+    borderRadiusTop: 32,
+    background: '#242424',
+    paddingTop: 20,
+    titleToDescriptionGap: 12,
+    descriptionToButtonGap: 27,
+    contentWidth: 343,
+    buttonWidth: 219,
+    buttonHeight: 40,
+    buttonRadius: 20,
+    buttonBackground: '#6366F1',
+    title: '估算说明',
+    description:
+      '本页面显示的生成数量估算仅为基于理论平均值的理想化预估，不构成对最终产出数量的法律承诺。创作属于艺术行为，因用户对画面精度要求不同、操作习惯差异（如频繁重试）导致的积分过多消耗，平台不予补发或退款。',
+    confirmLabel: '我知道了',
+  },
   starIcon:
     'http://oss-api-audio.zuidie.net/h5/drama/c491f9f3634d4a6b2b302bb89139865c/a00bbafeedbf6dd2b2ea97967fd17251.png',
   checkIcon:

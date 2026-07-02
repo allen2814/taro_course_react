@@ -3,6 +3,7 @@ import Taro from '@tarojs/taro'
 import { useMemo, useState } from 'react'
 
 import { MembershipBenefitsSection } from '@/components/MembershipBenefitsSection/MembershipBenefitsSection'
+import { MembershipEstimateNoticeSheet } from '@/components/MembershipEstimateNoticeSheet/MembershipEstimateNoticeSheet'
 import { MembershipPlanPanel } from '@/components/MembershipPlanPanel/MembershipPlanPanel'
 import { MembershipTierTabs } from '@/components/MembershipTierTabs/MembershipTierTabs'
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
@@ -16,6 +17,7 @@ export default function MembershipCenterPage() {
   const [activeTierId, setActiveTierId] = useState<MembershipTierKey>('basic')
   const [activePlanId, setActivePlanId] = useState<MembershipPlanId>('yearly')
   const [agreed, setAgreed] = useState(false)
+  const [estimateNoticeVisible, setEstimateNoticeVisible] = useState(false)
 
   const {
     title,
@@ -37,6 +39,10 @@ export default function MembershipCenterPage() {
   }
 
   const handleSubscribe = () => {
+    setEstimateNoticeVisible(true)
+  }
+
+  const handleConfirmEstimateNotice = () => {
     void Taro.showToast({ title: '开通会员即将上线', icon: 'none' })
   }
 
@@ -69,6 +75,12 @@ export default function MembershipCenterPage() {
           />
         </View>
       </View>
+
+      <MembershipEstimateNoticeSheet
+        visible={estimateNoticeVisible}
+        onClose={() => setEstimateNoticeVisible(false)}
+        onConfirm={handleConfirmEstimateNotice}
+      />
     </SecondaryPageLayout>
   )
 }
