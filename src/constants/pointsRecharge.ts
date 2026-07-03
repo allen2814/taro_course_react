@@ -50,7 +50,7 @@ export const POINTS_RECHARGE_PAGE = {
   agreementLineHeight: 18.82,
   paymentAgreementUrl: 'https://d.zuidie.net/article/rabbit_u/payment/index.html',
   balance: {
-    total: 100,
+    total: 300,
     subscription: 0,
     recharge: 0,
     gift: 100,

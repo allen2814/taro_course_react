@@ -32,7 +32,7 @@ type StoryboardGenerateSettingsSheetProps = {
   onOpenArtStylePicker?: () => void
   onMentionClick?: () => void
   onAddClick?: () => void
-  onGenerate?: () => void
+  onGenerate?: (description: string) => void
 }
 
 export function StoryboardGenerateSettingsSheet({
@@ -79,6 +79,13 @@ export function StoryboardGenerateSettingsSheet({
     onClose()
   }
 
+  const handleGenerate = (description: string) => {
+    const nextDraft = { ...draft, description }
+    setDraft(nextDraft)
+    onChange(nextDraft)
+    onGenerate?.(description)
+  }
+
   return (
     <View className='fixed inset-0 z-[9998] box-border'>
       <View className='absolute inset-0 bg-black/50' catchMove onClick={handleClose} />
@@ -115,7 +122,7 @@ export function StoryboardGenerateSettingsSheet({
               onStyleClick={onOpenArtStylePicker}
               onMentionClick={onMentionClick}
               onAddClick={onAddClick}
-              onGenerate={onGenerate}
+              onGenerate={handleGenerate}
             />
           </View>
 

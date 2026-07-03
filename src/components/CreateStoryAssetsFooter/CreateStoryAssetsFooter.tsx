@@ -1,5 +1,6 @@
-import { Image, Text, View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 
+import { StarPointsLabel } from '@/components/StarPointsLabel/StarPointsLabel'
 import { CREATE_STORY_ASSETS_STEP } from '@/constants/createStoryAssets'
 
 type CreateStoryAssetsFooterProps = {
@@ -53,16 +54,14 @@ export function CreateStoryAssetsFooter({ onPrev, onStoryboard }: CreateStoryAss
         }}
         onClick={onStoryboard}
       >
-        <Text className='text-[15px] font-medium leading-normal text-[#ffffff]'>分镜表生成</Text>
-        <Image
-          className='block shrink-0'
-          style={{ width: `${icons.starSize}px`, height: `${icons.starSize}px` }}
-          src={icons.star}
-          mode='aspectFit'
+        <Text className='text-[15px] font-medium leading-none text-[#ffffff]'>分镜表生成</Text>
+        <StarPointsLabel
+          label={String(storyboardPoints)}
+          starIcon={icons.star}
+          starSize={icons.starSize}
+          gap={8}
+          textClassName='text-[15px] font-medium leading-none text-[#ffffff]'
         />
-        <Text className='text-[15px] font-medium leading-normal text-[#ffffff]'>
-          {storyboardPoints}
-        </Text>
       </View>
       </View>
     </View>

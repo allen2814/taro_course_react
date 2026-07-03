@@ -75,7 +75,7 @@ export const CREATE_STORY_STORYBOARD_STEP = {
   batchButtonBackground: '#6366F1',
   batchButtonDisabledOpacity: 0.5,
   batchButtonPaddingX: 6,
-  batchButtonContentGap: 0,
+    batchButtonContentGap: 2,
   batchGeneratePoints: 1050,
   regenerateButtonTopGap: 30,
   regenerateButtonWidth: 343,

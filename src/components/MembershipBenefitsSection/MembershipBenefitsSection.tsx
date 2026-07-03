@@ -27,13 +27,13 @@ export function MembershipBenefitsSection({ tier }: MembershipBenefitsSectionPro
         style={{ marginTop: `${tabsToPointsGap}px` }}
       >
         <Image
-          className='block'
+          className='block shrink-0'
           style={{ width: `${starSize}px`, height: `${starSize}px` }}
           src={starIcon}
           mode='aspectFit'
         />
         <Text
-          className='text-[35px] font-bold leading-normal text-[#f7f7f7]'
+          className='text-[35px] font-bold leading-none text-[#f7f7f7]'
           style={{ marginLeft: '6px' }}
         >
           {tier.pointsPerMonth}

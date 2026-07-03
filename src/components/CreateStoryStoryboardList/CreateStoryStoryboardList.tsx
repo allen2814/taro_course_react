@@ -1,5 +1,6 @@
 import { Image, Text, View } from '@tarojs/components'
 
+import { StarPointsLabel } from '@/components/StarPointsLabel/StarPointsLabel'
 import {
   CREATE_STORY_STORYBOARD_STEP,
   formatStoryboardIndex,
@@ -357,18 +358,16 @@ export function CreateStoryStoryboardList({
             }}
             onClick={onRegenerate}
           >
-            <Text className='text-[15px] font-medium leading-normal text-[#f7f7f7]'>
+            <Text className='text-[15px] font-medium leading-none text-[#f7f7f7]'>
               {regenerateLabel}
             </Text>
-            <Image
-              className='block shrink-0'
-              style={{ width: `${regenerateStarSize}px`, height: `${regenerateStarSize}px` }}
-              src={icons.star}
-              mode='aspectFit'
+            <StarPointsLabel
+              label={String(regeneratePoints)}
+              starIcon={icons.star}
+              starSize={regenerateStarSize}
+              gap={regenerateContentGap}
+              textClassName='text-[15px] font-medium leading-none text-[#f7f7f7]'
             />
-            <Text className='text-[15px] font-medium leading-normal text-[#f7f7f7]'>
-              {regeneratePoints}
-            </Text>
           </View>
         ) : null}
       </View>

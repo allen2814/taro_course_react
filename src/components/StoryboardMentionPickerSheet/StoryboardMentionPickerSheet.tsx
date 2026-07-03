@@ -6,6 +6,7 @@ import type { AssetParseListItem } from '@/constants/createStoryAssets'
 import {
   getStoryboardMentionItems,
   STORYBOARD_EDITOR_PAGE,
+  type StoryboardEditorTabKey,
 } from '@/constants/storyboardEditor'
 
 type StoryboardMentionPickerSheetProps = {
@@ -13,12 +14,14 @@ type StoryboardMentionPickerSheetProps = {
   value: string
   tagText: string
   styleLabel?: string
+  mode?: StoryboardEditorTabKey
+  isGenerating?: boolean
   onClose: () => void
   onChange: (value: string) => void
   onTagClick?: () => void
   onStyleClick?: () => void
   onAddClick?: () => void
-  onGenerate?: () => void
+  onGenerate?: (description: string) => void
   onSelectMention?: (item: AssetParseListItem) => void
 }
 
@@ -27,6 +30,8 @@ export function StoryboardMentionPickerSheet({
   value,
   tagText,
   styleLabel,
+  mode = 'referenceImage',
+  isGenerating = false,
   onClose,
   onChange,
   onTagClick,
@@ -52,6 +57,11 @@ export function StoryboardMentionPickerSheet({
   const handleClose = () => {
     onChange(draft)
     onClose()
+  }
+
+  const handleGenerate = (description: string) => {
+    onChange(description)
+    onGenerate?.(description)
   }
 
   const handleSelectMention = (item: AssetParseListItem) => {
@@ -93,12 +103,14 @@ export function StoryboardMentionPickerSheet({
               value={draft}
               tagText={tagText}
               styleLabel={styleLabel}
+              mode={mode}
+              isGenerating={isGenerating}
               autoFocus
               onChange={setDraft}
               onTagClick={onTagClick}
               onStyleClick={onStyleClick}
               onAddClick={onAddClick}
-              onGenerate={onGenerate}
+              onGenerate={handleGenerate}
             />
           </View>
 

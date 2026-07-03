@@ -2,20 +2,23 @@ import { Text, View } from '@tarojs/components'
 import { useEffect, useState } from 'react'
 
 import { StoryboardDescriptionEditPanel } from '@/components/StoryboardDescriptionEditPanel/StoryboardDescriptionEditPanel'
-import { STORYBOARD_EDITOR_PAGE } from '@/constants/storyboardEditor'
+import { STORYBOARD_EDITOR_PAGE, type StoryboardEditorTabKey } from '@/constants/storyboardEditor'
 
 type StoryboardDescriptionEditSheetProps = {
   visible: boolean
   value: string
   tagText: string
   styleLabel?: string
+  mode?: StoryboardEditorTabKey
+  isGenerating?: boolean
   onClose: () => void
   onChange: (value: string) => void
   onTagClick?: () => void
   onStyleClick?: () => void
   onMentionClick?: () => void
   onAddClick?: () => void
-  onGenerate?: () => void
+  onVideoModelClick?: () => void
+  onGenerate?: (description: string) => void
 }
 
 export function StoryboardDescriptionEditSheet({
@@ -23,16 +26,21 @@ export function StoryboardDescriptionEditSheet({
   value,
   tagText,
   styleLabel,
+  mode = 'referenceImage',
+  isGenerating = false,
   onClose,
   onChange,
   onTagClick,
   onStyleClick,
   onMentionClick,
   onAddClick,
+  onVideoModelClick,
   onGenerate,
 }: StoryboardDescriptionEditSheetProps) {
   const [draft, setDraft] = useState(value)
   const sheet = STORYBOARD_EDITOR_PAGE.descriptionEditSheet
+  const sheetTitle =
+    mode === 'storyboardVideo' ? sheet.videoTitle : sheet.imageTitle
 
   useEffect(() => {
     if (visible) {
@@ -47,6 +55,11 @@ export function StoryboardDescriptionEditSheet({
   const handleClose = () => {
     onChange(draft)
     onClose()
+  }
+
+  const handleGenerate = (description: string) => {
+    onChange(description)
+    onGenerate?.(description)
   }
 
   return (
@@ -69,7 +82,7 @@ export function StoryboardDescriptionEditSheet({
           }}
         >
           <Text className='w-full self-stretch text-center text-[15px] font-medium leading-normal text-[#ffffff]'>
-            {sheet.title}
+            {sheetTitle}
           </Text>
 
           <View style={{ marginTop: `${sheet.titleToPanelGap}px` }}>
@@ -77,13 +90,16 @@ export function StoryboardDescriptionEditSheet({
               value={draft}
               tagText={tagText}
               styleLabel={styleLabel}
+              mode={mode}
+              isGenerating={isGenerating}
               autoFocus
               onChange={setDraft}
               onTagClick={onTagClick}
               onStyleClick={onStyleClick}
               onMentionClick={onMentionClick}
               onAddClick={onAddClick}
-              onGenerate={onGenerate}
+              onVideoModelClick={onVideoModelClick}
+              onGenerate={handleGenerate}
             />
           </View>
         </View>

@@ -2,6 +2,7 @@ import { CREATE_STORY_PAGE } from '@/constants/createStory'
 import { ASSET_AI_GENERATE_PAGE } from '@/constants/assetAiGenerate'
 import { CREATE_STORY_ASSETS_STEP, type AssetParseListItem } from '@/constants/createStoryAssets'
 import { HISTORY_RECORD_PAGE } from '@/constants/historyRecord'
+import { LOGIN_POPUP } from '@/constants/loginPopup'
 import { CREATE_STORY_STORYBOARD_STEP } from '@/constants/createStoryStoryboard'
 import { PAGE_HEADER } from '@/constants/pageHeader'
 
@@ -12,6 +13,23 @@ export type StoryboardResolutionKey = '2k' | '3k'
 export type StoryboardReferenceAddActionKey = 'album' | 'history'
 
 export type StoryboardHistoryRecordFilterKey = 'currentStoryboard' | 'all'
+
+export type StoryboardHistoryBrowseFilterKey = 'all' | 'image' | 'video'
+
+export type StoryboardHistoryRecordMediaType = 'image' | 'video'
+
+export type StoryboardHistoryRecordItem = {
+  id: string
+  type: StoryboardHistoryRecordMediaType
+  cover: string
+  mediaUrl?: string
+  duration?: string
+}
+
+export type StoryboardHistoryRecordGroup = {
+  label: string
+  items: StoryboardHistoryRecordItem[]
+}
 
 export type StoryboardAspectRatioKey =
   | 'smart'
@@ -107,6 +125,24 @@ export function getStoryboardGenerateRequiredPoints(imageCount: number) {
   return STORYBOARD_EDITOR_PAGE.generateCostPerImage * imageCount
 }
 
+export function getStoryboardVideoGenerateRequiredPoints() {
+  return STORYBOARD_EDITOR_PAGE.storyboardVideo.generateCostPerVideo
+}
+
+export function getStoryboardEditorProgressSteps(
+  duration: number,
+  stepCount: number,
+) {
+  const interval = duration / stepCount
+
+  return Array.from({ length: stepCount }, (_, index) => ({
+    at: Math.round(interval * (index + 1)),
+    value: Math.min(99, Math.floor(((index + 1) / stepCount) * 100)),
+  }))
+}
+
+export type StoryboardEditorPreviewStatus = 'empty' | 'generating' | 'done'
+
 export const STORYBOARD_TITLE_MAX_LENGTH = 20
 
 export const STORYBOARD_EDITOR_PAGE = {
@@ -161,12 +197,81 @@ export const STORYBOARD_EDITOR_PAGE = {
   generateCostStarSize: 11,
   generateCostGap: 2,
   generateButtonPaddingY: 5,
-  generateButtonPaddingX: 25,
+  generateButtonPaddingX: 18,
   generateButtonRadius: 24,
   generateButtonBackground: '#6366F1',
   generateButtonToCostGap: 10,
+  controlsDisabledOpacity: 0.5,
+  generatingDuration: 5000,
+  generatingProgressStepCount: 9,
+  referenceImagePreview: {
+    sectionTitle: '画面预览',
+    descriptionTitle: '画面描述',
+    generatingIcon:
+      'http://oss-api-audio.zuidie.net/h5/drama/79be6894ef8b2797e992b9f265f4ac71/46490ef1f884fa0926717bab7657f743.png',
+    generatingIconWidth: 32,
+    generatingIconHeight: 29,
+    generatingTextGap: 6,
+    resultPaddingLeft: 16,
+    resultPaddingTop: 16,
+    resultImageWidth: 98,
+    resultImageHeight: 138,
+    resultImageRadius: 6,
+    resultImageBackground: '#D9D9D9',
+    mockResultImage:
+      'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png',
+  },
+  storyboardVideo: {
+    sectionTitle: '视频预览',
+    descriptionTitle: '视频描述',
+    descriptionPlaceholder: '输入视频描述，可穿插@角色/场景/参考图',
+    videoModelLabel: 'Seedance 2.0 Pro',
+    videoModelPillHeight: 29,
+    videoModelPillPaddingY: 6,
+    videoModelPillPaddingX: 10,
+    videoModelPillGap: 6,
+    videoModelPillRadius: 49,
+    videoModelPillBackground: '#2B2B2B',
+    videoModelSettingsGap: 6,
+    videoModelSettingsIconSize: 12,
+    videoModelSettingsIcon:
+      'http://oss-api-audio.zuidie.net/h5/drama/ca680f83f880ce101d79d25ed583952c/f0830ec0cf16e9db9493eb19ec817dca.png',
+    generateCostPerVideo: 105,
+    generatingPreviewBackground: '#030303',
+    redrawButtonPaddingY: 6,
+    redrawButtonPaddingX: 10,
+    redrawButtonGap: 4,
+    redrawButtonRadius: 100,
+    redrawButtonBorderColor: '#6366F1',
+    redrawIconSize: 16,
+    redrawIcon:
+      'http://oss-api-audio.zuidie.net/h5/drama/54f6b1d735d3795f5b0e3043cd8357ac/9338063d455963e52f217a2b1a1d3697.png',
+    playButtonSize: 41,
+    playButtonIcon:
+      'http://oss-api-audio.zuidie.net/h5/drama/3e528a4683232ff4de4052e47aa7afad/e34c205e012b3c7c07f1f9abf8015bdd.png',
+    progressBottom: 20,
+    progressTimeAbove: 7,
+    progressTrackWidth: 287,
+    progressToFullscreenGap: 12,
+    fullscreenButtonSize: 20,
+    fullscreenIcon:
+      'http://oss-api-audio.zuidie.net/h5/drama/91cb345491b7b7b2527acf2ea0aaa2b5/b7cdf4a429e272793852c0465e1b8678.png',
+    mockVideoDuration: 7,
+    mockVideoCover:
+      'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png',
+    mockVideoUrl:
+      'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png',
+    fullscreenPreview: {
+      videoToProgressGap: 5,
+      progressTrackWidth: 343,
+      progressToTimeGap: 12,
+      footerPaddingX: 16,
+      downloadSize: 26,
+    },
+  },
   descriptionEditSheet: {
-    title: '编辑画面描述',
+    imageTitle: '编辑画面描述',
+    videoTitle: '编辑视频描述',
     borderRadiusTop: 20,
     background: CREATE_STORY_PAGE.background,
     paddingTop: 16,
@@ -242,6 +347,143 @@ export const STORYBOARD_EDITOR_PAGE = {
       { id: 'currentStoryboard' as const, label: '本分镜' },
       { id: 'all' as const, label: '全部' },
     ],
+  },
+  historyRecordSheet: {
+    height: 666,
+    borderRadiusTop: 20,
+    background: CREATE_STORY_PAGE.background,
+    paddingTop: 16,
+    paddingX: 16,
+    title: HISTORY_RECORD_PAGE.title,
+    titleToContentGap: 20,
+    tipText: HISTORY_RECORD_PAGE.tipText,
+    emptyTitle: HISTORY_RECORD_PAGE.emptyTitle,
+    emptySubtitle: HISTORY_RECORD_PAGE.emptySubtitle,
+    filters: HISTORY_RECORD_PAGE.filters,
+    groupTitleToItemsGap: 12,
+    groupGap: 20,
+    itemSize: 107,
+    itemGap: 11,
+    itemRadius: 8,
+    durationInset: 6,
+    manageBarWidth: 375,
+    manageBarHeight: 108,
+    manageBarBackground: '#2B2B2B',
+    manageBarPaddingTop: 22,
+    manageBarPaddingX: 80,
+    manageBarPaddingBottom: 46,
+    manageActionSize: 40,
+    selectionCheckboxSize: 20,
+    selectionCheckboxInset: 6,
+    checkboxUnchecked: LOGIN_POPUP.checkboxUnchecked,
+    checkboxChecked: LOGIN_POPUP.checkboxChecked,
+    icons: {
+      download:
+        'http://oss-api-audio.zuidie.net/h5/drama/57c5462015f625855b44e36284ec2a21/8e3f9d263521ad7532fa2a16952ecf8f.png',
+      delete:
+        'http://oss-api-audio.zuidie.net/h5/drama/7d979af2f91334d17b02f7b776814b0c/460dc26d5ea6376e791a933189fe0d5d.png',
+    },
+    downloadConfirmPopup: {
+      width: 270,
+      height: 136,
+      borderRadius: 12,
+      background: '#FFFFFF',
+      paddingTop: 20,
+      titleToMessageGap: 8,
+      messageToButtonsGap: 20,
+      buttonWidth: 135,
+      buttonHeight: 44,
+      title: '下载确认',
+      message: '当前非 Wi-Fi 环境，是否继续下载？',
+    },
+    deleteConfirmPopup: {
+      width: 280,
+      borderRadius: 16,
+      background: '#242424',
+      paddingTop: 22,
+      paddingX: 16,
+      paddingBottom: 21,
+      titleToMessageGap: 12,
+      messageToButtonsGap: 20,
+      buttonGap: 12,
+      buttonHeight: 42,
+      buttonRadius: 24,
+      cancelBackground: '#393939',
+      confirmBackground: '#6366F1',
+      description: '删除后，相关素材记录将被永久移除，无法找回。',
+    },
+    previewSheet: {
+      height: 724,
+      borderRadiusTop: 20,
+      background: CREATE_STORY_PAGE.background,
+      mediaHeight: 634,
+      mediaOverlay: '#00000021',
+      footerHeight: 90,
+      footerPaddingX: 35,
+      footerPaddingTop: 18,
+      downloadSize: 40,
+      applyButtonWidth: 195,
+      applyButtonHeight: 43,
+      applyButtonRadius: 38,
+      applyButtonBackground: '#6366F1',
+      applyButtonLabel: '应用成分镜视频',
+      playButtonSize: 56,
+      progressBottom: 41,
+      icons: {
+        download:
+          'http://oss-api-audio.zuidie.net/h5/drama/57c5462015f625855b44e36284ec2a21/8e3f9d263521ad7532fa2a16952ecf8f.png',
+        play:
+          'http://oss-api-audio.zuidie.net/h5/drama/3e528a4683232ff4de4052e47aa7afad/e34c205e012b3c7c07f1f9abf8015bdd.png',
+      },
+    },
+    mockGroups: [
+      {
+        label: '今天',
+        items: [
+          {
+            id: 'history-today-1',
+            type: 'image' as const,
+            cover:
+              'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png',
+          },
+          {
+            id: 'history-today-2',
+            type: 'video' as const,
+            cover:
+              'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png',
+            mediaUrl:
+              'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png',
+            duration: '00:07',
+          },
+          {
+            id: 'history-today-3',
+            type: 'image' as const,
+            cover:
+              'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png',
+          },
+        ],
+      },
+      {
+        label: '昨天',
+        items: [
+          {
+            id: 'history-yesterday-1',
+            type: 'video' as const,
+            cover:
+              'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png',
+            mediaUrl:
+              'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png',
+            duration: '00:15',
+          },
+          {
+            id: 'history-yesterday-2',
+            type: 'image' as const,
+            cover:
+              'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png',
+          },
+        ],
+      },
+    ] satisfies StoryboardHistoryRecordGroup[],
   },
   generateSettingsSheet: {
     title: '编辑画面描述',

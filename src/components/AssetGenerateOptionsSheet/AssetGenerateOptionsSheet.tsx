@@ -1,5 +1,6 @@
 import { Image, Text, View } from '@tarojs/components'
 
+import { StarPointsLabel } from '@/components/StarPointsLabel/StarPointsLabel'
 import {
   ASSET_GENERATE_OPTIONS_SHEET,
   type AssetGenerateOptionKey,
@@ -98,13 +99,13 @@ function GenerateOptionCard({
             {title}
           </Text>
           <View className='box-border flex shrink-0 flex-row items-center' style={{ gap: '4px' }}>
-            <Image
-              className='block shrink-0'
-              style={{ width: `${starSize}px`, height: `${starSize}px` }}
-              src={starIcon}
-              mode='aspectFit'
+            <StarPointsLabel
+              label={String(points)}
+              starIcon={starIcon}
+              starSize={starSize}
+              gap={4}
+              textClassName='text-[13px] font-medium leading-none text-[#f7f7f7]'
             />
-            <Text className='text-[13px] font-medium leading-normal text-[#f7f7f7]'>{points}</Text>
           </View>
         </View>
         {optionKey === 'generateRemaining' ? (

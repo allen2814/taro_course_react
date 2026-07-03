@@ -1,5 +1,6 @@
 import { Image, Text, Textarea, View } from '@tarojs/components'
 
+import { StarPointsLabel } from '@/components/StarPointsLabel/StarPointsLabel'
 import { ASSET_AI_GENERATE_PAGE } from '@/constants/assetAiGenerate'
 
 type AssetAiPromptEditPopupProps = {
@@ -101,18 +102,16 @@ export function AssetAiPromptEditPopup({
               style={{ gap: '4px' }}
               onClick={onGenerate}
             >
-              <Text className='text-[13px] font-medium leading-normal text-[#ffffff]'>
+              <Text className='text-[13px] font-medium leading-none text-[#ffffff]'>
                 {consumeLabel}
               </Text>
-              <Image
-                className='block shrink-0'
-                style={{ width: `${popup.starSize}px`, height: `${popup.starSize}px` }}
-                src={popup.starIcon}
-                mode='aspectFit'
+              <StarPointsLabel
+                label={String(generatePoints)}
+                starIcon={popup.starIcon}
+                starSize={popup.starSize}
+                gap={4}
+                textClassName='text-[13px] font-medium leading-none text-[#ffffff]'
               />
-              <Text className='text-[13px] font-medium leading-normal text-[#ffffff]'>
-                {generatePoints}
-              </Text>
             </View>
             <View
               className='box-border flex items-center justify-center'

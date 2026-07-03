@@ -1,31 +1,37 @@
 import { Image, Textarea, View } from '@tarojs/components'
 
 import { StoryboardDescriptionControls } from '@/components/StoryboardDescriptionControls/StoryboardDescriptionControls'
-import { STORYBOARD_EDITOR_PAGE } from '@/constants/storyboardEditor'
+import { STORYBOARD_EDITOR_PAGE, type StoryboardEditorTabKey } from '@/constants/storyboardEditor'
 
 type StoryboardDescriptionEditPanelProps = {
   value: string
   tagText: string
   styleLabel?: string
+  mode?: StoryboardEditorTabKey
+  isGenerating?: boolean
   autoFocus?: boolean
   onChange: (value: string) => void
   onTagClick?: () => void
   onStyleClick?: () => void
   onMentionClick?: () => void
   onAddClick?: () => void
-  onGenerate?: () => void
+  onVideoModelClick?: () => void
+  onGenerate?: (description: string) => void
 }
 
 export function StoryboardDescriptionEditPanel({
   value,
   tagText,
   styleLabel,
+  mode = 'referenceImage',
+  isGenerating = false,
   autoFocus = false,
   onChange,
   onTagClick,
   onStyleClick,
   onMentionClick,
   onAddClick,
+  onVideoModelClick,
   onGenerate,
 }: StoryboardDescriptionEditPanelProps) {
   const sheet = STORYBOARD_EDITOR_PAGE.descriptionEditSheet
@@ -88,13 +94,15 @@ export function StoryboardDescriptionEditPanel({
         }}
       >
         <StoryboardDescriptionControls
+          mode={mode}
           tagText={tagText}
           styleLabel={styleLabel}
-          descriptionValue={value}
+          isGenerating={isGenerating}
           onTagClick={onTagClick}
           onStyleClick={onStyleClick}
           onMentionClick={onMentionClick}
-          onGenerate={onGenerate}
+          onVideoModelClick={onVideoModelClick}
+          onGenerate={() => onGenerate?.(value)}
         />
       </View>
     </View>

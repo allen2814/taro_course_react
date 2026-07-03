@@ -1,5 +1,6 @@
 import { Image, Text, View } from '@tarojs/components'
 
+import { StarPointsLabel } from '@/components/StarPointsLabel/StarPointsLabel'
 import { CREATE_STORY_STORYBOARD_STEP } from '@/constants/createStoryStoryboard'
 
 type CreateStoryStoryboardFooterProps = {
@@ -84,21 +85,17 @@ export function CreateStoryStoryboardFooter({
           }}
           onClick={handleBatchGenerate}
         >
-          <Text className='shrink-0 whitespace-nowrap text-[15px] font-bold leading-normal text-[#ffffff]'>
+          <Text className='shrink-0 whitespace-nowrap text-[15px] font-bold leading-none text-[#ffffff]'>
             {isTableGenerating ? '批量生成分镜' : `批量生成分镜(${storyboardCount})`}
           </Text>
           {!isTableGenerating ? (
-            <>
-              <Image
-                className='block shrink-0'
-                style={{ width: `${icons.starSize}px`, height: `${icons.starSize}px` }}
-                src={icons.star}
-                mode='aspectFit'
-              />
-              <Text className='shrink-0 whitespace-nowrap text-[11px] font-medium leading-normal text-[#ffffff]'>
-                {batchGeneratePoints}
-              </Text>
-            </>
+            <StarPointsLabel
+              label={String(batchGeneratePoints)}
+              starIcon={icons.star}
+              starSize={icons.starSize}
+              gap={2}
+              textClassName='shrink-0 whitespace-nowrap text-[15px] font-medium leading-none text-[#ffffff]'
+            />
           ) : null}
         </View>
 

@@ -1,0 +1,17 @@
+.storyboard-editor-spin-icon {
+  transform-origin: center center;
+}
+
+.storyboard-editor-spin {
+  animation: storyboard-editor-spin 1s linear infinite;
+}
+
+@keyframes storyboard-editor-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}

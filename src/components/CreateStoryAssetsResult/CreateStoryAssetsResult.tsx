@@ -9,6 +9,7 @@ import { AssetParseSection } from '@/components/AssetParseSection/AssetParseSect
 import { AssetRedrawAllConfirmPopup } from '@/components/AssetRedrawAllConfirmPopup/AssetRedrawAllConfirmPopup'
 import { AssetReparseConfirmPopup } from '@/components/AssetReparseConfirmPopup/AssetReparseConfirmPopup'
 import { InsufficientPointsPopup } from '@/components/InsufficientPointsPopup/InsufficientPointsPopup'
+import { StarPointsLabel } from '@/components/StarPointsLabel/StarPointsLabel'
 import type { AssetGenerateOptionKey } from '@/constants/assetGenerateOptions'
 import { ASSET_GENERATE_OPTIONS_SHEET } from '@/constants/assetGenerateOptions'
 import { getAssetParseEditPath } from '@/constants/assetParseEdit'
@@ -317,17 +318,13 @@ export function CreateStoryAssetsResult({ onReparse }: CreateStoryAssetsResultPr
               {isReferenceGenerating ? referenceGeneratingButtonLabel : '生成全部参考图'}
             </Text>
             {!isReferenceGenerating ? (
-              <>
-                <Image
-                  className='block shrink-0'
-                  style={{ width: `${icons.starSize}px`, height: `${icons.starSize}px` }}
-                  src={icons.star}
-                  mode='aspectFit'
-                />
-                <Text className='text-[15px] font-medium leading-normal text-[#ffffff]'>
-                  {generateAllPoints}
-                </Text>
-              </>
+              <StarPointsLabel
+                label={String(generateAllPoints)}
+                starIcon={icons.star}
+                starSize={icons.starSize}
+                gap={8}
+                textClassName='text-[15px] font-medium leading-none text-[#ffffff]'
+              />
             ) : null}
           </View>
 
@@ -348,16 +345,14 @@ export function CreateStoryAssetsResult({ onReparse }: CreateStoryAssetsResultPr
               })
             }}
           >
-            <Text className='text-[15px] font-medium leading-normal text-[#ffffff]'>重新解析</Text>
-            <Image
-              className='block shrink-0'
-              style={{ width: `${icons.starSize}px`, height: `${icons.starSize}px` }}
-              src={icons.star}
-              mode='aspectFit'
+            <Text className='text-[15px] font-medium leading-none text-[#ffffff]'>重新解析</Text>
+            <StarPointsLabel
+              label={String(reparsePoints)}
+              starIcon={icons.star}
+              starSize={icons.starSize}
+              gap={8}
+              textClassName='text-[15px] font-medium leading-none text-[#ffffff]'
             />
-            <Text className='text-[15px] font-medium leading-normal text-[#ffffff]'>
-              {reparsePoints}
-            </Text>
           </View>
         </View>
       </View>

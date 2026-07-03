@@ -1,46 +1,63 @@
 import { Image, ScrollView, Text, View } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { InsufficientPointsPopup } from '@/components/InsufficientPointsPopup/InsufficientPointsPopup'
+import { HistoryRecordPreviewSheet } from '@/components/HistoryRecordPreviewSheet/HistoryRecordPreviewSheet'
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
 import { SelectArtStylePopup } from '@/components/SelectArtStylePopup/SelectArtStylePopup'
-import { useInsufficientPoints } from '@/hooks/useInsufficientPoints'
 import { StoryboardDescriptionControls } from '@/components/StoryboardDescriptionControls/StoryboardDescriptionControls'
 import { StoryboardDescriptionEditSheet } from '@/components/StoryboardDescriptionEditSheet/StoryboardDescriptionEditSheet'
+import { StoryboardEditorPreview } from '@/components/StoryboardEditorPreview/StoryboardEditorPreview'
+import { StoryboardEditorSpinIcon } from '@/components/StoryboardEditorSpinIcon/StoryboardEditorSpinIcon'
 import {
   createDefaultStoryboardGenerateSettings,
   StoryboardGenerateSettingsSheet,
   type StoryboardGenerateSettings,
 } from '@/components/StoryboardGenerateSettingsSheet/StoryboardGenerateSettingsSheet'
+import { StoryboardHistoryRecordPickerSheet } from '@/components/StoryboardHistoryRecordPickerSheet/StoryboardHistoryRecordPickerSheet'
+import { StoryboardHistoryRecordSheet } from '@/components/StoryboardHistoryRecordSheet/StoryboardHistoryRecordSheet'
 import { StoryboardMentionPickerSheet } from '@/components/StoryboardMentionPickerSheet/StoryboardMentionPickerSheet'
 import {
   handleStoryboardReferenceAddAction,
   StoryboardReferenceAddActionSheet,
 } from '@/components/StoryboardReferenceAddActionSheet/StoryboardReferenceAddActionSheet'
-import { StoryboardHistoryRecordPickerSheet } from '@/components/StoryboardHistoryRecordPickerSheet/StoryboardHistoryRecordPickerSheet'
 import { StoryboardTitleEditPopup } from '@/components/StoryboardTitleEditPopup/StoryboardTitleEditPopup'
+import { useInsufficientPoints } from '@/hooks/useInsufficientPoints'
 import { formatStoryboardIndex } from '@/constants/createStoryStoryboard'
-import {
-  getArtStyleById,
-  type ArtStyleOption,
-} from '@/constants/createStory'
+import { getArtStyleById, type ArtStyleOption } from '@/constants/createStory'
 import {
   decodeStoryboardEditorTitle,
   formatStoryboardGenerateTag,
+  getStoryboardEditorProgressSteps,
   getStoryboardGenerateRequiredPoints,
+  getStoryboardVideoGenerateRequiredPoints,
   STORYBOARD_EDITOR_PAGE,
+  type StoryboardEditorPreviewStatus,
   type StoryboardEditorTabKey,
+  type StoryboardHistoryRecordItem,
   type StoryboardReferenceAddActionKey,
 } from '@/constants/storyboardEditor'
+
+type TabPreviewState = {
+  status: StoryboardEditorPreviewStatus
+  progress: number
+  resultImageUrl?: string
+}
+
+function createEmptyPreviewState(): TabPreviewState {
+  return { status: 'empty', progress: 0 }
+}
 
 function OutlineActionButton({
   label,
   icon,
+  spinning = false,
   onClick,
 }: {
   label: string
   icon: string
+  spinning?: boolean
   onClick?: () => void
 }) {
   const {
@@ -63,11 +80,38 @@ function OutlineActionButton({
       }}
       onClick={onClick}
     >
-      <Image
-        className='block shrink-0'
-        style={{ width: `${headerActionIconSize}px`, height: `${headerActionIconSize}px` }}
-        src={icon}
-        mode='aspectFit'
+      <StoryboardEditorSpinIcon src={icon} size={headerActionIconSize} spinning={spinning} />
+      <Text className='text-[13px] font-normal leading-normal text-[#f7f7f7]'>{label}</Text>
+    </View>
+  )
+}
+
+function RedrawOutlineButton({
+  label,
+  spinning,
+  onClick,
+}: {
+  label: string
+  spinning?: boolean
+  onClick?: () => void
+}) {
+  const { storyboardVideo } = STORYBOARD_EDITOR_PAGE
+
+  return (
+    <View
+      className='box-border flex shrink-0 flex-row items-center border border-solid'
+      style={{
+        padding: `${storyboardVideo.redrawButtonPaddingY}px ${storyboardVideo.redrawButtonPaddingX}px`,
+        gap: `${storyboardVideo.redrawButtonGap}px`,
+        borderRadius: `${storyboardVideo.redrawButtonRadius}px`,
+        borderColor: storyboardVideo.redrawButtonBorderColor,
+      }}
+      onClick={onClick}
+    >
+      <StoryboardEditorSpinIcon
+        src={storyboardVideo.redrawIcon}
+        size={storyboardVideo.redrawIconSize}
+        spinning={spinning}
       />
       <Text className='text-[13px] font-normal leading-normal text-[#f7f7f7]'>{label}</Text>
     </View>
@@ -255,13 +299,19 @@ export default function StoryboardEditorPage() {
   const [storyboardTitle, setStoryboardTitle] = useState(initialTitle)
   const [titleEditVisible, setTitleEditVisible] = useState(false)
   const [activeTab, setActiveTab] = useState<StoryboardEditorTabKey>('referenceImage')
-  const [description, setDescription] = useState('')
+  const [imageDescription, setImageDescription] = useState('')
+  const [videoDescription, setVideoDescription] = useState('')
   const [descriptionEditVisible, setDescriptionEditVisible] = useState(false)
+  const [videoFullscreenVisible, setVideoFullscreenVisible] = useState(false)
   const [generateSettingsVisible, setGenerateSettingsVisible] = useState(false)
   const [mentionPickerVisible, setMentionPickerVisible] = useState(false)
   const [referenceAddSheetVisible, setReferenceAddSheetVisible] = useState(false)
   const [historyRecordPickerVisible, setHistoryRecordPickerVisible] = useState(false)
+  const [historyRecordSheetVisible, setHistoryRecordSheetVisible] = useState(false)
   const [artStylePopupVisible, setArtStylePopupVisible] = useState(false)
+  const [imagePreview, setImagePreview] = useState<TabPreviewState>(() => createEmptyPreviewState())
+  const [videoPreview, setVideoPreview] = useState<TabPreviewState>(() => createEmptyPreviewState())
+  const generateTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([])
   const {
     visible: insufficientPointsVisible,
     requiredPoints: insufficientRequiredPoints,
@@ -280,35 +330,123 @@ export default function StoryboardEditorPage() {
     generateSettings.imageCount,
   )
   const selectedArtStyle = getArtStyleById(generateSettings.artStyleId)
+  const isVideoTab = activeTab === 'storyboardVideo'
+  const currentDescription = isVideoTab ? videoDescription : imageDescription
+  const setCurrentDescription = isVideoTab ? setVideoDescription : setImageDescription
+  const currentPreview = isVideoTab ? videoPreview : imagePreview
+  const isGenerating = currentPreview.status === 'generating'
+  const previewSectionTitle = isVideoTab
+    ? STORYBOARD_EDITOR_PAGE.storyboardVideo.sectionTitle
+    : STORYBOARD_EDITOR_PAGE.referenceImagePreview.sectionTitle
+  const descriptionSectionTitle = isVideoTab
+    ? STORYBOARD_EDITOR_PAGE.storyboardVideo.descriptionTitle
+    : STORYBOARD_EDITOR_PAGE.referenceImagePreview.descriptionTitle
+  const descriptionPlaceholder = isVideoTab
+    ? STORYBOARD_EDITOR_PAGE.storyboardVideo.descriptionPlaceholder
+    : STORYBOARD_EDITOR_PAGE.descriptionPlaceholder
+
+  useEffect(() => {
+    return () => {
+      generateTimersRef.current.forEach(clearTimeout)
+    }
+  }, [])
 
   const openGenerateSettings = () => {
+    if (isGenerating) {
+      return
+    }
     setDescriptionEditVisible(false)
     setMentionPickerVisible(false)
-    setGenerateSettings((prev) => ({ ...prev, description }))
+    setGenerateSettings((prev) => ({ ...prev, description: imageDescription }))
     setGenerateSettingsVisible(true)
   }
 
   const openMentionPicker = () => {
+    if (isGenerating) {
+      return
+    }
     setDescriptionEditVisible(false)
     setGenerateSettingsVisible(false)
     setMentionPickerVisible(true)
   }
 
   const openReferenceAddSheet = () => {
+    if (isGenerating) {
+      return
+    }
     setReferenceAddSheetVisible(true)
   }
 
   const openArtStylePicker = () => {
+    if (isGenerating) {
+      return
+    }
     setArtStylePopupVisible(true)
+  }
+
+  const openVideoModelSettings = () => {
+    if (isGenerating) {
+      return
+    }
+    void Taro.showToast({ title: 'Seedance 2.0 Pro', icon: 'none' })
   }
 
   const handleArtStyleSelect = (style: ArtStyleOption) => {
     setGenerateSettings((prev) => ({ ...prev, artStyleId: style.id }))
   }
 
-  const handleGenerate = () => {
-    tryRequirePoints(getStoryboardGenerateRequiredPoints(generateSettings.imageCount), () => {
-      void Taro.showToast({ title: '生成', icon: 'none' })
+  const runGenerateSimulation = (tab: StoryboardEditorTabKey) => {
+    const setPreview = tab === 'storyboardVideo' ? setVideoPreview : setImagePreview
+    const { generatingDuration, generatingProgressStepCount, referenceImagePreview } =
+      STORYBOARD_EDITOR_PAGE
+
+    generateTimersRef.current.forEach(clearTimeout)
+    generateTimersRef.current = []
+
+    setPreview({ status: 'generating', progress: 0 })
+
+    const steps = getStoryboardEditorProgressSteps(generatingDuration, generatingProgressStepCount)
+    steps.forEach((step) => {
+      const timer = setTimeout(() => {
+        setPreview((prev) =>
+          prev.status === 'generating' ? { ...prev, progress: step.value } : prev,
+        )
+      }, step.at)
+      generateTimersRef.current.push(timer)
+    })
+
+    const completeTimer = setTimeout(() => {
+      setPreview({
+        status: 'done',
+        progress: 100,
+        resultImageUrl: referenceImagePreview.mockResultImage,
+      })
+    }, generatingDuration)
+    generateTimersRef.current.push(completeTimer)
+  }
+
+  const handleGenerate = (sourceDescription?: string) => {
+    if (isGenerating) {
+      return
+    }
+
+    const nextDescription = sourceDescription ?? currentDescription
+    if (!nextDescription.trim()) {
+      void Taro.showToast({ title: '请先输入描述', icon: 'none' })
+      return
+    }
+
+    if (sourceDescription !== undefined) {
+      setCurrentDescription(sourceDescription)
+    }
+
+    const requiredPoints = isVideoTab
+      ? getStoryboardVideoGenerateRequiredPoints()
+      : getStoryboardGenerateRequiredPoints(generateSettings.imageCount)
+
+    tryRequirePoints(requiredPoints, () => {
+      setDescriptionEditVisible(false)
+      runGenerateSimulation(activeTab)
     })
   }
 
@@ -322,14 +460,27 @@ export default function StoryboardEditorPage() {
   }
 
   const handleMentionPickerChange = (nextDescription: string) => {
-    setDescription(nextDescription)
-    setGenerateSettings((prev) => ({ ...prev, description: nextDescription }))
+    setCurrentDescription(nextDescription)
+    if (!isVideoTab) {
+      setGenerateSettings((prev) => ({ ...prev, description: nextDescription }))
+    }
   }
 
   const handleGenerateSettingsChange = (next: StoryboardGenerateSettings) => {
     setGenerateSettings(next)
-    setDescription(next.description)
+    setImageDescription(next.description)
   }
+
+  const editorVideoPreviewItem = useMemo<StoryboardHistoryRecordItem>(
+    () => ({
+      id: 'editor-video-preview',
+      type: 'video',
+      cover: STORYBOARD_EDITOR_PAGE.storyboardVideo.mockVideoCover,
+      mediaUrl: STORYBOARD_EDITOR_PAGE.storyboardVideo.mockVideoUrl,
+      duration: '00:07',
+    }),
+    [],
+  )
 
   const pageTitle = useMemo(
     () => `${formatStoryboardIndex(storyboardIndex)} ${storyboardTitle}`,
@@ -350,10 +501,6 @@ export default function StoryboardEditorPage() {
     panelHeight,
     panelRadius,
     panelBackground,
-    previewEmptyIconWidth,
-    previewEmptyIconHeight,
-    previewEmptyIconToTitleGap,
-    previewEmptyTitleToTipGap,
     descriptionSectionTopGap,
     descriptionTitleToPanelGap,
     descriptionPanelPaddingY,
@@ -364,19 +511,20 @@ export default function StoryboardEditorPage() {
     retentionNoteTopGap,
     scrollAreaTopOffset,
     footerAreaHeight,
-    descriptionPlaceholder,
     icons,
   } = STORYBOARD_EDITOR_PAGE
 
   const scrollMaxHeight = `calc(100vh - ${scrollAreaTopOffset}px - ${footerAreaHeight}px)`
 
   const handleHistory = () => {
-    void Taro.showToast({ title: '历史生成记录', icon: 'none' })
+    setHistoryRecordSheetVisible(true)
   }
 
   const handleAddFrame = (afterIndex: number) => {
     void Taro.showToast({ title: `在第${afterIndex + 1}帧后添加`, icon: 'none' })
   }
+
+  const redrawLabel = isGenerating ? '重绘中' : '重绘'
 
   return (
     <SecondaryPageLayout
@@ -408,52 +556,40 @@ export default function StoryboardEditorPage() {
           }}
         >
           <View className='box-border flex w-full flex-row items-center justify-between'>
-            <Text className='text-[15px] font-medium leading-normal text-[#f7f7f7]'>画面预览</Text>
-            <OutlineActionButton
-              label='历史生成记录'
-              icon={icons.history}
-              onClick={handleHistory}
-            />
+            <Text className='text-[15px] font-medium leading-normal text-[#f7f7f7]'>
+              {previewSectionTitle}
+            </Text>
+            <View className='box-border flex shrink-0 flex-row items-center gap-[8px]'>
+              {isVideoTab ? (
+                <RedrawOutlineButton
+                  label={redrawLabel}
+                  spinning={isGenerating}
+                  onClick={handleGenerate}
+                />
+              ) : null}
+              <OutlineActionButton
+                label='历史生成记录'
+                icon={icons.history}
+                onClick={handleHistory}
+              />
+            </View>
           </View>
 
-          <View
-            className='box-border flex w-full flex-col items-center justify-center'
-            style={{
-              marginTop: `${previewTitleToPanelGap}px`,
-              width: `${contentWidth}px`,
-              height: `${panelHeight}px`,
-              borderRadius: `${panelRadius}px`,
-              backgroundColor: panelBackground,
-            }}
-          >
-            <Image
-              className='block'
-              style={{
-                width: `${previewEmptyIconWidth}px`,
-                height: `${previewEmptyIconHeight}px`,
-              }}
-              src={icons.previewEmpty}
-              mode='aspectFit'
+          <View style={{ marginTop: `${previewTitleToPanelGap}px` }}>
+            <StoryboardEditorPreview
+              mode={activeTab}
+              status={currentPreview.status}
+              generateProgress={currentPreview.progress}
+              resultImageUrl={currentPreview.resultImageUrl}
+              onFullscreenClick={() => setVideoFullscreenVisible(true)}
             />
-            <Text
-              className='text-center text-[13px] font-medium leading-normal text-[#f7f7f7]'
-              style={{ marginTop: `${previewEmptyIconToTitleGap}px` }}
-            >
-              暂无预览画面
-            </Text>
-            <Text
-              className='text-center text-[11px] font-normal leading-normal text-[#8d8c91]'
-              style={{ marginTop: `${previewEmptyTitleToTipGap}px` }}
-            >
-              点击下方&quot;生成&quot;开始创作
-            </Text>
           </View>
 
           <Text
             className='block text-[15px] font-medium leading-normal text-[#f7f7f7]'
             style={{ marginTop: `${descriptionSectionTopGap}px` }}
           >
-            画面描述
+            {descriptionSectionTitle}
           </Text>
 
           <View
@@ -464,8 +600,14 @@ export default function StoryboardEditorPage() {
               height: `${panelHeight}px`,
               borderRadius: `${panelRadius}px`,
               backgroundColor: panelBackground,
+              opacity: isGenerating ? STORYBOARD_EDITOR_PAGE.controlsDisabledOpacity : 1,
             }}
-            onClick={() => setDescriptionEditVisible(true)}
+            onClick={() => {
+              if (isGenerating) {
+                return
+              }
+              setDescriptionEditVisible(true)
+            }}
           >
             <Text
               className='box-border text-[13px] font-normal leading-normal'
@@ -478,10 +620,10 @@ export default function StoryboardEditorPage() {
                   descriptionControlsHeight
                 }px`,
                 boxSizing: 'border-box',
-                color: description.trim() ? '#f7f7f7' : descriptionPlaceholderColor,
+                color: currentDescription.trim() ? '#f7f7f7' : descriptionPlaceholderColor,
               }}
             >
-              {description.trim() || descriptionPlaceholder}
+              {currentDescription.trim() || descriptionPlaceholder}
             </Text>
 
             <View
@@ -491,15 +633,20 @@ export default function StoryboardEditorPage() {
                 right: `${descriptionPanelPaddingX}px`,
                 bottom: `${descriptionPanelPaddingY}px`,
                 height: `${descriptionControlsHeight}px`,
+                pointerEvents: isGenerating ? 'none' : 'auto',
               }}
               onClick={(event) => event.stopPropagation()}
             >
               <StoryboardDescriptionControls
+                mode={activeTab}
                 tagText={tagText}
                 styleLabel={selectedArtStyle.label}
+                isGenerating={isGenerating}
                 onTagClick={openGenerateSettings}
                 onStyleClick={openArtStylePicker}
                 onMentionClick={openMentionPicker}
+                onVideoModelClick={openVideoModelSettings}
+                onGenerate={(nextDescription) => handleGenerate(nextDescription)}
               />
             </View>
           </View>
@@ -524,21 +671,24 @@ export default function StoryboardEditorPage() {
 
       <StoryboardDescriptionEditSheet
         visible={descriptionEditVisible}
-        value={description}
+        value={currentDescription}
         tagText={tagText}
         styleLabel={selectedArtStyle.label}
+        mode={activeTab}
+        isGenerating={isGenerating}
         onClose={() => setDescriptionEditVisible(false)}
-        onChange={setDescription}
+        onChange={setCurrentDescription}
         onTagClick={openGenerateSettings}
         onStyleClick={openArtStylePicker}
         onMentionClick={openMentionPicker}
         onAddClick={openReferenceAddSheet}
+        onVideoModelClick={openVideoModelSettings}
         onGenerate={handleGenerate}
       />
 
       <StoryboardGenerateSettingsSheet
         visible={generateSettingsVisible}
-        settings={{ ...generateSettings, description }}
+        settings={{ ...generateSettings, description: imageDescription }}
         onClose={() => setGenerateSettingsVisible(false)}
         onChange={handleGenerateSettingsChange}
         onOpenArtStylePicker={openArtStylePicker}
@@ -549,9 +699,11 @@ export default function StoryboardEditorPage() {
 
       <StoryboardMentionPickerSheet
         visible={mentionPickerVisible}
-        value={description}
+        value={currentDescription}
         tagText={tagText}
         styleLabel={selectedArtStyle.label}
+        mode={activeTab}
+        isGenerating={isGenerating}
         onClose={() => setMentionPickerVisible(false)}
         onChange={handleMentionPickerChange}
         onTagClick={openGenerateSettings}
@@ -571,6 +723,11 @@ export default function StoryboardEditorPage() {
         onClose={() => setHistoryRecordPickerVisible(false)}
       />
 
+      <StoryboardHistoryRecordSheet
+        visible={historyRecordSheetVisible}
+        onClose={() => setHistoryRecordSheetVisible(false)}
+      />
+
       <SelectArtStylePopup
         visible={artStylePopupVisible}
         selectedId={generateSettings.artStyleId}
@@ -585,6 +742,13 @@ export default function StoryboardEditorPage() {
         remainingPoints={remainingPoints}
         requiredPoints={insufficientRequiredPoints}
         onClose={closeInsufficientPoints}
+      />
+
+      <HistoryRecordPreviewSheet
+        visible={videoFullscreenVisible}
+        variant='editorFullscreen'
+        item={editorVideoPreviewItem}
+        onClose={() => setVideoFullscreenVisible(false)}
       />
     </SecondaryPageLayout>
   )
