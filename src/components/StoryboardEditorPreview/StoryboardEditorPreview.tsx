@@ -14,6 +14,12 @@ type StoryboardEditorPreviewProps = {
   status: StoryboardEditorPreviewStatus
   generateProgress: number
   resultImageUrl?: string
+  videoInstanceId?: string
+  videoCoverUrl?: string
+  videoUrl?: string
+  videoDuration?: number
+  shotBadge?: { current: number; total: number }
+  panelHeight?: number
   onFullscreenClick?: () => void
 }
 
@@ -22,11 +28,17 @@ export function StoryboardEditorPreview({
   status,
   generateProgress,
   resultImageUrl,
+  videoInstanceId = 'storyboard-editor-preview-video',
+  videoCoverUrl,
+  videoUrl,
+  videoDuration,
+  shotBadge,
+  panelHeight: panelHeightProp,
   onFullscreenClick,
 }: StoryboardEditorPreviewProps) {
   const {
     contentWidth,
-    panelHeight,
+    panelHeight: defaultPanelHeight,
     panelRadius,
     panelBackground,
     previewEmptyIconWidth,
@@ -38,11 +50,14 @@ export function StoryboardEditorPreview({
     icons,
   } = STORYBOARD_EDITOR_PAGE
 
+  const panelHeight = panelHeightProp ?? defaultPanelHeight
   const isVideoMode = mode === 'storyboardVideo'
-  const videoId = 'storyboard-editor-preview-video'
   const videoContextRef = useRef<Taro.VideoContext | null>(null)
   const [videoPlaying, setVideoPlaying] = useState(false)
   const [videoCurrentTime, setVideoCurrentTime] = useState(0)
+  const resolvedVideoCover = videoCoverUrl ?? storyboardVideo.mockVideoCover
+  const resolvedVideoUrl = videoUrl ?? storyboardVideo.mockVideoUrl
+  const resolvedVideoDuration = videoDuration ?? storyboardVideo.mockVideoDuration
 
   const previewBackground =
     isVideoMode && status === 'generating'
@@ -55,11 +70,11 @@ export function StoryboardEditorPreview({
       setVideoCurrentTime(0)
       videoContextRef.current = null
     }
-  }, [status, mode])
+  }, [status, mode, videoInstanceId])
 
   const handleVideoPlay = () => {
     if (!videoContextRef.current) {
-      videoContextRef.current = Taro.createVideoContext(videoId)
+      videoContextRef.current = Taro.createVideoContext(videoInstanceId)
     }
     setVideoPlaying(true)
     videoContextRef.current.play()
@@ -152,15 +167,15 @@ export function StoryboardEditorPreview({
       {!videoPlaying ? (
         <Image
           className='absolute inset-0 h-full w-full'
-          src={storyboardVideo.mockVideoCover}
+          src={resolvedVideoCover}
           mode='aspectFill'
         />
       ) : (
         <Video
-          id={videoId}
+          id={videoInstanceId}
           className='absolute inset-0 h-full w-full'
-          src={storyboardVideo.mockVideoUrl}
-          poster={storyboardVideo.mockVideoCover}
+          src={resolvedVideoUrl}
+          poster={resolvedVideoCover}
           controls={false}
           showCenterPlayBtn={false}
           showPlayBtn={false}
@@ -199,7 +214,7 @@ export function StoryboardEditorPreview({
       >
         <MediaProgressBar
           currentTime={videoCurrentTime}
-          duration={storyboardVideo.mockVideoDuration}
+          duration={resolvedVideoDuration}
           trackWidth={storyboardVideo.progressTrackWidth}
           timeLayout='above-combined'
           timeGap={storyboardVideo.progressTimeAbove}
@@ -226,6 +241,19 @@ export function StoryboardEditorPreview({
       {status === 'generating' ? renderGenerating() : null}
       {status === 'done' && !isVideoMode ? renderImageDone() : null}
       {status === 'done' && isVideoMode ? renderVideoDone() : null}
+      {shotBadge ? (
+        <View
+          className='absolute box-border'
+          style={{
+            top: `${referenceImagePreview.resultPaddingTop}px`,
+            right: `${referenceImagePreview.resultPaddingLeft}px`,
+          }}
+        >
+          <Text className='text-[11px] font-normal leading-normal text-[#f7f7f7]'>
+            {`镜头 ${shotBadge.current}/${shotBadge.total}`}
+          </Text>
+        </View>
+      ) : null}
     </View>
   )
 }

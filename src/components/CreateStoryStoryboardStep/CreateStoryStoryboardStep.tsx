@@ -39,6 +39,7 @@ type CreateStoryStoryboardStepProps = {
   generated?: boolean
   onGeneratingComplete?: () => void
   onRegenerate?: () => void
+  onStoryboardChanged?: () => void
 }
 
 export function CreateStoryStoryboardStep({
@@ -46,6 +47,7 @@ export function CreateStoryStoryboardStep({
   generated = false,
   onGeneratingComplete,
   onRegenerate,
+  onStoryboardChanged,
 }: CreateStoryStoryboardStepProps) {
   const [progress, setProgress] = useState(generated ? 100 : 0)
   const [isGenerating, setIsGenerating] = useState(!generated)
@@ -117,6 +119,7 @@ export function CreateStoryStoryboardStep({
     if (actionTarget) {
       if (action === 'delete') {
         setItems((prev) => reindexStoryboardItems(prev.filter((item) => item.id !== actionTarget.id)))
+        onStoryboardChanged?.()
       } else if (action === 'insertAbove' || action === 'insertBelow') {
         setItems((prev) => {
           const targetIndex = prev.findIndex((item) => item.id === actionTarget.id)
@@ -129,6 +132,7 @@ export function CreateStoryStoryboardStep({
           next.splice(insertIndex, 0, createNewStoryboardItem())
           return reindexStoryboardItems(next)
         })
+        onStoryboardChanged?.()
       }
     }
 

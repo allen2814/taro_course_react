@@ -6,15 +6,19 @@ import { CREATE_STORY_STORYBOARD_STEP } from '@/constants/createStoryStoryboard'
 type CreateStoryStoryboardFooterProps = {
   isTableGenerating: boolean
   storyboardCount: number
+  canCompose: boolean
   onPrev: () => void
   onBatchGenerate: () => void
+  onCompose: () => void
 }
 
 export function CreateStoryStoryboardFooter({
   isTableGenerating,
   storyboardCount,
+  canCompose,
   onPrev,
   onBatchGenerate,
+  onCompose,
 }: CreateStoryStoryboardFooterProps) {
   const {
     footerAreaHeight,
@@ -44,6 +48,13 @@ export function CreateStoryStoryboardFooter({
       return
     }
     onBatchGenerate()
+  }
+
+  const handleCompose = () => {
+    if (isTableGenerating || !canCompose) {
+      return
+    }
+    onCompose()
   }
 
   return (
@@ -105,12 +116,15 @@ export function CreateStoryStoryboardFooter({
             width: `${composeButtonWidth}px`,
             height: `${composeButtonHeight}px`,
             borderRadius: `${composeButtonRadius}px`,
-            borderColor: composeButtonBorderColor,
+            borderColor: canCompose && !isTableGenerating ? '#6366F1' : composeButtonBorderColor,
           }}
+          onClick={handleCompose}
         >
           <Text
             className='text-[15px] font-medium leading-normal'
-            style={{ color: composeButtonDisabledTextColor }}
+            style={{
+              color: canCompose && !isTableGenerating ? '#f7f7f7' : composeButtonDisabledTextColor,
+            }}
           >
             合成正片
           </Text>
