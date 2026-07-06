@@ -429,6 +429,8 @@ export function DownloadRecordBrowse() {
       <HistoryRecordDeleteConfirmPopup
         visible={deleteConfirmVisible}
         count={selectedIds.length}
+        title={browse.deleteConfirm.title}
+        description={browse.deleteConfirm.description}
         onClose={() => setDeleteConfirmVisible(false)}
         onConfirm={handleDeleteConfirm}
       />

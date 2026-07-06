@@ -154,6 +154,11 @@ export const DOWNLOAD_RECORD_BROWSE = {
   retryButtonSize: 35,
   completedMetaSuffix: '已保存至手机相册',
   inProgressMetaSuffix: '下载中',
+  deleteConfirm: {
+    title: '确认移除选中的下载记录？',
+    description:
+      '记录删除后不可恢复。（注意：此操作无法同步删除您手机系统相册中的内容。）',
+  },
   mockItems: [
     {
       id: 'download-today-completed',

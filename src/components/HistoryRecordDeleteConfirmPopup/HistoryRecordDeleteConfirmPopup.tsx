@@ -6,6 +6,8 @@ import { getHistoryRecordDeleteTitle } from '@/utils/historyRecordMedia'
 type HistoryRecordDeleteConfirmPopupProps = {
   visible: boolean
   count: number
+  title?: string
+  description?: string
   onClose: () => void
   onConfirm: () => void
 }
@@ -13,10 +15,14 @@ type HistoryRecordDeleteConfirmPopupProps = {
 export function HistoryRecordDeleteConfirmPopup({
   visible,
   count,
+  title,
+  description,
   onClose,
   onConfirm,
 }: HistoryRecordDeleteConfirmPopupProps) {
   const popup = STORYBOARD_EDITOR_PAGE.historyRecordSheet.deleteConfirmPopup
+  const resolvedTitle = title ?? getHistoryRecordDeleteTitle(count)
+  const resolvedDescription = description ?? popup.description
 
   if (!visible) {
     return null
@@ -40,13 +46,13 @@ export function HistoryRecordDeleteConfirmPopup({
         }}
       >
         <Text className='self-stretch text-center text-[17px] font-medium leading-normal text-[#f7f7f7]'>
-          {getHistoryRecordDeleteTitle(count)}
+          {resolvedTitle}
         </Text>
         <Text
           className='self-stretch text-center text-[13px] font-normal leading-normal text-[#d0d0d0]'
           style={{ marginTop: `${popup.titleToMessageGap}px` }}
         >
-          {popup.description}
+          {resolvedDescription}
         </Text>
         <View
           className='box-border flex w-full shrink-0 flex-row items-center justify-between'
