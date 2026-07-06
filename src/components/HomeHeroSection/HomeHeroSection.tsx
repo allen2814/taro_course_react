@@ -3,13 +3,13 @@ import Taro from '@tarojs/taro'
 
 import { HomeCoverCarousel } from '@/components/HomeCoverCarousel/HomeCoverCarousel'
 import { HOME_CAROUSEL } from '@/constants/homeCarousel'
-import { STORY_CREATE_PAGE } from '@/constants/pageHeader'
+import { createStoryAssetId, getCreateStoryPath } from '@/utils/storyAssetStore'
 
 const { regionTop } = HOME_CAROUSEL
 
 export function HomeHeroSection() {
   const handleStartStory = () => {
-    void Taro.navigateTo({ url: STORY_CREATE_PAGE.path })
+    void Taro.navigateTo({ url: getCreateStoryPath(createStoryAssetId()) })
   }
 
   return (

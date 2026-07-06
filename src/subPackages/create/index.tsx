@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 
@@ -28,32 +28,34 @@ import {
 } from '@/constants/createStoryPreview'
 import { STORYBOARD_EDITOR_PAGE } from '@/constants/storyboardEditor'
 import { useInsufficientPoints } from '@/hooks/useInsufficientPoints'
+import { useCreateStoryPersist } from '@/hooks/useCreateStoryPersist'
 import { isWifiNetwork } from '@/utils/historyRecordMedia'
 import {
   CREATE_STORY_PAGE,
-  DEFAULT_ART_STYLE,
   getCreateStoryNextButtonLabel,
-  type VideoAspectRatio,
 } from '@/constants/createStory'
 
 export default function CreateStoryPage() {
-  const [activeStep, setActiveStep] = useState(0)
-  const [maxCompletedStep, setMaxCompletedStep] = useState(-1)
-  const [filmName, setFilmName] = useState('')
-  const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>('portrait')
-  const [artStyleId, setArtStyleId] = useState(DEFAULT_ART_STYLE.id)
+  const { initialDraft, syncPersistState, persistNow } = useCreateStoryPersist()
+  const [activeStep, setActiveStep] = useState(initialDraft.activeStep)
+  const [maxCompletedStep, setMaxCompletedStep] = useState(initialDraft.maxCompletedStep)
+  const [filmName, setFilmName] = useState(initialDraft.filmName)
+  const [aspectRatio, setAspectRatio] = useState(initialDraft.aspectRatio)
+  const [artStyleId, setArtStyleId] = useState(initialDraft.artStyleId)
   const [artStyleLocked] = useState(false)
-  const [scriptContent, setScriptContent] = useState('')
-  const [assetsParsed, setAssetsParsed] = useState(false)
-  const [assetsParseKey, setAssetsParseKey] = useState(0)
-  const [storyboardGenerated, setStoryboardGenerated] = useState(false)
-  const [storyboardGenerateKey, setStoryboardGenerateKey] = useState(0)
-  const [filmComposed, setFilmComposed] = useState(false)
-  const [hasNewStoryboardsSinceCompose, setHasNewStoryboardsSinceCompose] = useState(false)
+  const [scriptContent, setScriptContent] = useState(initialDraft.scriptContent)
+  const [assetsParsed, setAssetsParsed] = useState(initialDraft.assetsParsed)
+  const [assetsParseKey, setAssetsParseKey] = useState(initialDraft.assetsParseKey)
+  const [storyboardGenerated, setStoryboardGenerated] = useState(initialDraft.storyboardGenerated)
+  const [storyboardGenerateKey, setStoryboardGenerateKey] = useState(initialDraft.storyboardGenerateKey)
+  const [filmComposed, setFilmComposed] = useState(initialDraft.filmComposed)
+  const [hasNewStoryboardsSinceCompose, setHasNewStoryboardsSinceCompose] = useState(
+    initialDraft.hasNewStoryboardsSinceCompose,
+  )
   const [composeConfirmVisible, setComposeConfirmVisible] = useState(false)
   const [composeConfirmMode, setComposeConfirmMode] = useState<ComposeFilmConfirmMode>('initial')
-  const [previewGenerateKey, setPreviewGenerateKey] = useState(0)
-  const [previewSynthesized, setPreviewSynthesized] = useState(false)
+  const [previewGenerateKey, setPreviewGenerateKey] = useState(initialDraft.previewGenerateKey)
+  const [previewSynthesized, setPreviewSynthesized] = useState(initialDraft.previewSynthesized)
   const [previewSelectedDownloads, setPreviewSelectedDownloads] = useState<
     FilmPreviewDownloadOptionKey[]
   >([])
@@ -96,6 +98,41 @@ export default function CreateStoryPage() {
     showStoryboardFooter || showPreviewFooter
       ? `calc(100vh - ${showPreviewFooter ? previewFooterHeight : storyboardFooterHeight}px)`
       : `calc(100vh - 180px - ${footerScrollViewportOffset}px)`
+
+  useEffect(() => {
+    syncPersistState({
+      activeStep,
+      maxCompletedStep,
+      filmName,
+      aspectRatio,
+      artStyleId,
+      scriptContent,
+      assetsParsed,
+      assetsParseKey,
+      storyboardGenerated,
+      storyboardGenerateKey,
+      filmComposed,
+      hasNewStoryboardsSinceCompose,
+      previewGenerateKey,
+      previewSynthesized,
+    })
+  }, [
+    activeStep,
+    maxCompletedStep,
+    filmName,
+    aspectRatio,
+    artStyleId,
+    scriptContent,
+    assetsParsed,
+    assetsParseKey,
+    storyboardGenerated,
+    storyboardGenerateKey,
+    filmComposed,
+    hasNewStoryboardsSinceCompose,
+    previewGenerateKey,
+    previewSynthesized,
+    syncPersistState,
+  ])
 
   const handleNext = () => {
     if (activeStep === 0 && !filmName.trim()) {
@@ -241,8 +278,8 @@ export default function CreateStoryPage() {
       return
     }
 
-    void Taro.showToast({ title: '已保存进度', icon: 'none' })
-    setActiveStep(3)
+    persistNow()
+    void Taro.navigateBack()
   }
 
   const previewFullscreenItem = {

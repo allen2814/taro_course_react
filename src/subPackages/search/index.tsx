@@ -9,7 +9,8 @@ import { AssetsList } from '@/components/AssetsList/AssetsList'
 import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
 import { getAssetDetailPath } from '@/constants/assetDetail'
 import { ASSET_SEARCH_PAGE } from '@/constants/assetSearch'
-import { MOCK_ASSET_ITEMS, type AssetListItem } from '@/constants/assetsPage'
+import { type AssetListItem } from '@/constants/assetsPage'
+import { listStoryAssetItems } from '@/utils/storyAssetStore'
 import {
   addAssetSearchHistory,
   clearAssetSearchHistory,
@@ -22,7 +23,7 @@ function searchAssetItems(keyword: string): AssetListItem[] {
     return []
   }
 
-  return MOCK_ASSET_ITEMS.filter(
+  return listStoryAssetItems().filter(
     (item) =>
       item.title.toLowerCase().includes(trimmed) || item.meta.toLowerCase().includes(trimmed),
   )

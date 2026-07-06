@@ -1,5 +1,5 @@
 import { Image, View } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import Taro, { useDidShow } from '@tarojs/taro'
 import { useMemo, useState } from 'react'
 
 import { AssetsEmpty } from '@/components/AssetsEmpty/AssetsEmpty'
@@ -18,30 +18,38 @@ import {
 import { getAssetDetailPath } from '@/constants/assetDetail'
 import {
   ASSETS_PAGE,
-  MOCK_ASSET_ITEMS,
   sortAssetItems,
   type AssetListItem,
   type AssetSortOrder,
 } from '@/constants/assetsPage'
 import { ASSET_SEARCH_PAGE } from '@/constants/assetSearch'
-import { STORY_CREATE_PAGE } from '@/constants/pageHeader'
+import {
+  createStoryAssetId,
+  getCreateStoryPath,
+  listStoryAssetItems,
+} from '@/utils/storyAssetStore'
 
 export default function ResourcesPage() {
+  const [assetItems, setAssetItems] = useState(() => listStoryAssetItems())
   const [sortOrder, setSortOrder] = useState<AssetSortOrder>('desc')
   const [statusFilter, setStatusFilter] = useState<AssetStatusFilter>(DEFAULT_ASSET_STATUS_FILTER)
   const [modeFilter, setModeFilter] = useState<AssetModeFilter>(DEFAULT_ASSET_MODE_FILTER)
   const [filterPopupVisible, setFilterPopupVisible] = useState(false)
   const [createModePopupVisible, setCreateModePopupVisible] = useState(false)
 
+  useDidShow(() => {
+    setAssetItems(listStoryAssetItems())
+  })
+
   const sortedItems = useMemo(
-    () => sortAssetItems(MOCK_ASSET_ITEMS, sortOrder),
-    [sortOrder],
+    () => sortAssetItems(assetItems, sortOrder),
+    [assetItems, sortOrder],
   )
 
   const hasAssets = sortedItems.length > 0
 
   const navigateToCreate = () => {
-    void Taro.navigateTo({ url: STORY_CREATE_PAGE.path })
+    void Taro.navigateTo({ url: getCreateStoryPath(createStoryAssetId()) })
   }
 
   const handleSortToggle = () => {

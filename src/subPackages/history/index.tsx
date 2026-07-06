@@ -1,20 +1,26 @@
-import { useState } from 'react'
+import { View } from '@tarojs/components'
 
-import { RecordListPage } from '@/components/RecordListPage/RecordListPage'
+import { HistoryRecordBrowse } from '@/components/HistoryRecordBrowse/HistoryRecordBrowse'
+import { SecondaryPageLayout } from '@/components/SecondaryPageLayout/SecondaryPageLayout'
 import { HISTORY_RECORD_PAGE } from '@/constants/historyRecord'
+import { PAGE_HEADER } from '@/constants/pageHeader'
+import { RECORD_LIST_PAGE } from '@/constants/recordListPage'
 
 export default function HistoryRecordPage() {
-  const [activeFilterId, setActiveFilterId] = useState(HISTORY_RECORD_PAGE.filters[0].id)
+  const contentHeight = PAGE_HEADER.regionTop + 22 + RECORD_LIST_PAGE.headerToFilterGap
 
   return (
-    <RecordListPage
+    <SecondaryPageLayout
       title={HISTORY_RECORD_PAGE.title}
-      filters={HISTORY_RECORD_PAGE.filters}
-      activeFilterId={activeFilterId}
-      tipText={HISTORY_RECORD_PAGE.tipText}
-      emptyTitle={HISTORY_RECORD_PAGE.emptyTitle}
-      emptySubtitle={HISTORY_RECORD_PAGE.emptySubtitle}
-      onFilterChange={setActiveFilterId}
-    />
+      backgroundColor={RECORD_LIST_PAGE.background}
+      headerToContentGap={RECORD_LIST_PAGE.headerToFilterGap}
+    >
+      <View
+        className='box-border flex w-full flex-col'
+        style={{ height: `calc(100vh - ${contentHeight}px)` }}
+      >
+        <HistoryRecordBrowse layout='page' />
+      </View>
+    </SecondaryPageLayout>
   )
 }
