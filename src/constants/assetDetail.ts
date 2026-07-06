@@ -9,11 +9,11 @@ export const ASSET_DETAIL_PAGE = {
     videoToActionsGap: 16,
     actionRight: 16,
     actionGap: 20,
-    editIconSize: 22,
-    moreIconSize: 20,
+    editIconSize: 40,
+    moreIconSize: 40,
     actionsBottom: 34,
     overlayLeft: 16,
-    titleBottom: 90,
+    titleBottom: 16,
     titleToTagsGap: 10,
     tagsToProgressGap: 10,
     tagsPaddingY: 2,
@@ -106,9 +106,9 @@ export const ASSET_DETAIL_PAGE = {
     delete:
       'http://oss-api-audio.zuidie.net/h5/drama/7d979af2f91334d17b02f7b776814b0c/460dc26d5ea6376e791a933189fe0d5d.png',
     completedEdit:
-      'http://oss-api-audio.zuidie.net/h5/drama/b6f2d90d58715669f01dff8e2ff4a9d5/b204a63fca122da28fed38d8a8dc621c.png',
+      'http://oss-api-audio.zuidie.net/h5/drama/76eafd6c38ed5ce04db46ed17c8fc9ff/8c4f692abbedd982b87fb9658428bfd0.png',
     completedMore:
-      'http://oss-api-audio.zuidie.net/h5/drama/5c613127abdb0c36f987492b23d718ed/33dd0c0ddb00f0b705157138a34fc56a.png',
+      'http://oss-api-audio.zuidie.net/h5/drama/c4458b655d4e37d5f87c066ab14bc994/0d2471e1e061a7fac558e0b400763fb0.png',
   },
 } as const
 
