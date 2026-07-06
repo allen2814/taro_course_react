@@ -20,6 +20,7 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
   const [aiStatus, setAiStatus] = useState<AiOptimizeStatus>('idle')
   const [contentBeforeOptimize, setContentBeforeOptimize] = useState('')
   const [undoConfirmVisible, setUndoConfirmVisible] = useState(false)
+  const [clearConfirmVisible, setClearConfirmVisible] = useState(false)
   const [canvasReady, setCanvasReady] = useState(false)
   const [optimizeSession, setOptimizeSession] = useState(0)
   const optimizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -96,9 +97,17 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
     if (isOptimizing) {
       return
     }
+    if (!scriptContent.trim()) {
+      return
+    }
+    setClearConfirmVisible(true)
+  }
+
+  const handleConfirmClear = () => {
     setAiStatus('idle')
     setContentBeforeOptimize('')
     onScriptChange('')
+    setClearConfirmVisible(false)
   }
 
   const handleAiOptimize = () => {
@@ -220,7 +229,7 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
             className='box-border flex items-center rounded-[29px] px-[12px] py-[6px] bg-[#2D2D2D]'
             onClick={handleClear}
           >
-            <Text className='text-[11px] font-normal leading-normal text-[#8d8c91]'>清空</Text>
+            <Text className='text-[11px] font-normal leading-normal text-[#d0d0d0]'>清空</Text>
           </View>
         </View>
         {renderAiOptimizeButton()}
@@ -290,6 +299,13 @@ export function CreateStoryScriptStep({ scriptContent, onScriptChange }: CreateS
         visible={undoConfirmVisible}
         onClose={() => setUndoConfirmVisible(false)}
         onConfirm={handleConfirmUndo}
+      />
+      <ScriptAiUndoConfirmPopup
+        visible={clearConfirmVisible}
+        message='确认清空剧本内容？'
+        confirmLabel='确认清空'
+        onClose={() => setClearConfirmVisible(false)}
+        onConfirm={handleConfirmClear}
       />
     </View>
   )

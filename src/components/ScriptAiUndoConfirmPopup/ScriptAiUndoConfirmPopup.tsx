@@ -4,12 +4,16 @@ import { CREATE_STORY_SCRIPT_STEP } from '@/constants/createStoryScript'
 
 type ScriptAiUndoConfirmPopupProps = {
   visible: boolean
+  message?: string
+  confirmLabel?: string
   onClose: () => void
   onConfirm: () => void
 }
 
 export function ScriptAiUndoConfirmPopup({
   visible,
+  message = '撤销AI优化，还原优化前的剧本内容？',
+  confirmLabel = '确认还原',
   onClose,
   onConfirm,
 }: ScriptAiUndoConfirmPopupProps) {
@@ -48,7 +52,7 @@ export function ScriptAiUndoConfirmPopup({
         <Text
           className='self-stretch text-center text-[13px] font-medium leading-[19.5px] text-[#f7f7f7]'
         >
-          撤销AI优化，还原优化前的剧本内容？
+          {message}
         </Text>
         <View
           className='box-border flex w-full shrink-0 flex-row items-center justify-between'
@@ -88,7 +92,7 @@ export function ScriptAiUndoConfirmPopup({
               className='whitespace-nowrap text-[15px] font-medium leading-normal text-[#ffffff]'
               style={{ whiteSpace: 'nowrap' }}
             >
-              确认还原
+              {confirmLabel}
             </Text>
           </View>
         </View>
