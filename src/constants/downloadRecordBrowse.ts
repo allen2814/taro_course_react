@@ -24,7 +24,7 @@ export type DownloadRecordGroup = {
 }
 
 const MOCK_COVER =
-  'http://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png'
+  'https://oss-api-audio.zuidie.net/h5/drama/b67965d361dcfff8a0952e3b05114a52/9e4a73ef237ff7451e2a72c5f4a0e0cc.png'
 
 function startOfDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
@@ -144,11 +144,11 @@ export const DOWNLOAD_RECORD_BROWSE = {
   checkboxChecked: LOGIN_POPUP.checkboxChecked,
   icons: {
     failed:
-      'http://oss-api-audio.zuidie.net/h5/drama/b4ea1110335eb51d4916687768b197da/dc946aafc517d6ad869103fd167c3e4d.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/b4ea1110335eb51d4916687768b197da/dc946aafc517d6ad869103fd167c3e4d.png',
     retry:
-      'http://oss-api-audio.zuidie.net/h5/drama/68e2ea69527044c0083f4ca4022624db/ca3b248f2a80343ffaf5bace66333601.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/68e2ea69527044c0083f4ca4022624db/ca3b248f2a80343ffaf5bace66333601.png',
     delete:
-      'http://oss-api-audio.zuidie.net/h5/drama/7d979af2f91334d17b02f7b776814b0c/460dc26d5ea6376e791a933189fe0d5d.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/7d979af2f91334d17b02f7b776814b0c/460dc26d5ea6376e791a933189fe0d5d.png',
   },
   failedIconSize: 20,
   retryButtonSize: 35,

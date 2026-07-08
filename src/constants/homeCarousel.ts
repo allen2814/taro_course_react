@@ -8,27 +8,27 @@ export const HOME_CAROUSEL_ITEMS: HomeCarouselItem[] = [
   {
     id: '1',
     cover:
-      'http://oss-api-audio.zuidie.net/h5/acitve_26/xs/c15104726b4e1db0d84c6b313759be13/d0384f77a88f071e9fb96d942dcb5fea.png',
+      'https://oss-api-audio.zuidie.net/h5/acitve_26/xs/c15104726b4e1db0d84c6b313759be13/d0384f77a88f071e9fb96d942dcb5fea.png',
   },
   {
     id: '2',
     cover:
-      'http://oss-api-audio.zuidie.net/h5/acitve_26/xs/2efdce556096ae3145dcce46892672f4/11738a51bc83004819b2cec901f235d8.png',
+      'https://oss-api-audio.zuidie.net/h5/acitve_26/xs/2efdce556096ae3145dcce46892672f4/11738a51bc83004819b2cec901f235d8.png',
   },
   {
     id: '3',
     cover:
-      'http://oss-api-audio.zuidie.net/h5/acitve_26/xs/8da43bb5dbeed92f9aff9b33237cdee7/8ee93e0c6fb64d7f4af017823f3dd17a.png',
+      'https://oss-api-audio.zuidie.net/h5/acitve_26/xs/8da43bb5dbeed92f9aff9b33237cdee7/8ee93e0c6fb64d7f4af017823f3dd17a.png',
   },
   {
     id: '4',
     cover:
-      'http://oss-api-audio.zuidie.net/h5/drama/7683829e648fdee6c1dcc35f486d566b/423453986f613c3ad491822b75b9e595.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/7683829e648fdee6c1dcc35f486d566b/423453986f613c3ad491822b75b9e595.png',
   },
   {
     id: '5',
     cover:
-      'http://oss-api-audio.zuidie.net/h5/drama/7683829e648fdee6c1dcc35f486d566b/423453986f613c3ad491822b75b9e595.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/7683829e648fdee6c1dcc35f486d566b/423453986f613c3ad491822b75b9e595.png',
   },
 ]
 

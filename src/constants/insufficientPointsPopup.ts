@@ -6,7 +6,7 @@ export const INSUFFICIENT_POINTS_POPUP = {
   borderRadius: 16,
   background: CREATE_STORY_PAGE.background,
   closeIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/5bece0b5ddfb47ad57b177b91d8c94dc/a5a340ab3264f4e6b84d7f65d8392121.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/5bece0b5ddfb47ad57b177b91d8c94dc/a5a340ab3264f4e6b84d7f65d8392121.png',
   closeIconSize: 18,
   closeTop: 16,
   closeRight: 16,

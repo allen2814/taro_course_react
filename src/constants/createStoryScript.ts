@@ -64,15 +64,15 @@ export const CREATE_STORY_SCRIPT_STEP = {
   },
   icons: {
     aiOptimize:
-      'http://oss-api-audio.zuidie.net/h5/drama/c532b0665be950e868a87e3610bf3879/17b8e69328df6c93570b40dd9b7785b0.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/c532b0665be950e868a87e3610bf3879/17b8e69328df6c93570b40dd9b7785b0.png',
     aiOptimizing:
-      'http://oss-api-audio.zuidie.net/h5/drama/1c70f09fe6727377f3e295dec48932c3/414f5b71edda9930165d0b12b4b6cd19.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/1c70f09fe6727377f3e295dec48932c3/414f5b71edda9930165d0b12b4b6cd19.png',
     aiOptimizeUndo:
-      'http://oss-api-audio.zuidie.net/h5/drama/95470bf554f739b6835092280595307d/725688570c7a28c6ea967824802d4c45.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/95470bf554f739b6835092280595307d/725688570c7a28c6ea967824802d4c45.png',
     analyzeDisabled:
-      'http://oss-api-audio.zuidie.net/h5/drama/0c2fc560fbc9014995c7da59d8ba3e5c/707e3435a4d4af9fbdc669c61d8cc86a.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/0c2fc560fbc9014995c7da59d8ba3e5c/707e3435a4d4af9fbdc669c61d8cc86a.png',
     analyzeActive:
-      'http://oss-api-audio.zuidie.net/h5/drama/cc6ec63552e8c7377e0529d22865569d/871646e335caf0a889b2174818aa2f91.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/cc6ec63552e8c7377e0529d22865569d/871646e335caf0a889b2174818aa2f91.png',
   },
 } as const
 

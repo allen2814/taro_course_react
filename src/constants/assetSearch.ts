@@ -27,11 +27,11 @@ export const ASSET_SEARCH_PAGE = {
   placeholder: '搜索影片',
   icons: {
     search:
-      'http://oss-api-audio.zuidie.net/h5/drama/1669ddc6a225e357f88df8b79909ae25/a82c02cad84b0c9e422ddc5a451688e3.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/1669ddc6a225e357f88df8b79909ae25/a82c02cad84b0c9e422ddc5a451688e3.png',
     deleteHistory:
-      'http://oss-api-audio.zuidie.net/h5/drama/b44847d43adece27f7ab31176175e202/dd8b6d2c91384e732e24e5475530323a.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/b44847d43adece27f7ab31176175e202/dd8b6d2c91384e732e24e5475530323a.png',
     clearInput:
-      'http://oss-api-audio.zuidie.net/h5/drama/d5aeb0b1d5a9f8c33fb23caa14031491/3b82fef9a7c6623a92fa1ca391288535.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/d5aeb0b1d5a9f8c33fb23caa14031491/3b82fef9a7c6623a92fa1ca391288535.png',
   },
 } as const
 

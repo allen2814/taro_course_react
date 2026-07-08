@@ -1,7 +1,7 @@
 export const PAGE_HEADER = {
   regionTop: 62,
   backIcon:
-    'http://oss-api-audio.zuidie.net/h5/albumDetail/fb9393c6a55dee2d0538abfbc9cf4cc9.png',
+    'https://oss-api-audio.zuidie.net/h5/albumDetail/fb9393c6a55dee2d0538abfbc9cf4cc9.png',
   backSize: 24,
   backLeft: 16,
 } as const

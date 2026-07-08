@@ -30,7 +30,7 @@ export const MEMBERSHIP_CENTER_PAGE = {
   path: '/subPackages/membership/index',
   title: '会员中心',
   backgroundImage:
-    'http://oss-api-audio.zuidie.net/h5/drama/60c1e0b3d2eaf79088b004be3bab5fdb/8cd22f6ad1e749909af0f3c4afdb4e6a.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/60c1e0b3d2eaf79088b004be3bab5fdb/8cd22f6ad1e749909af0f3c4afdb4e6a.png',
   paddingX: 16,
   headerToTabsGap: 20,
   tabsToPointsGap: 14,
@@ -92,13 +92,13 @@ export const MEMBERSHIP_CENTER_PAGE = {
     confirmLabel: '我知道了',
   },
   starIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/c491f9f3634d4a6b2b302bb89139865c/a00bbafeedbf6dd2b2ea97967fd17251.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/c491f9f3634d4a6b2b302bb89139865c/a00bbafeedbf6dd2b2ea97967fd17251.png',
   checkIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/82ea52921d72f6dcc0feaec4dac1376a/83ed8b286a5c0e5259f86158259653cb.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/82ea52921d72f6dcc0feaec4dac1376a/83ed8b286a5c0e5259f86158259653cb.png',
   infoIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/787aab511db6c669d6772e9299aafa4a/7d4a795365c11272a944963e0c130861.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/787aab511db6c669d6772e9299aafa4a/7d4a795365c11272a944963e0c130861.png',
   chevronIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/1cecfb7e2d749529ac4dede08830aa9e/aa3a8d3d5a3b3ce1eac5ff11db883386.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/1cecfb7e2d749529ac4dede08830aa9e/aa3a8d3d5a3b3ce1eac5ff11db883386.png',
   starSize: 20,
   benefitIconSize: 15,
   chevronSize: 13,

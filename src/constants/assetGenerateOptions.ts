@@ -33,14 +33,14 @@ export const ASSET_GENERATE_OPTIONS_SHEET = {
     {
       key: 'redrawAll' as const,
       titlePrefix: '重绘全部参考图',
-      icon: 'http://oss-api-audio.zuidie.net/h5/drama/1c415c5dfeffa227f6de30ed975a6869/08ac434b00f795f43616b53a19c7435c.png',
+      icon: 'https://oss-api-audio.zuidie.net/h5/drama/1c415c5dfeffa227f6de30ed975a6869/08ac434b00f795f43616b53a19c7435c.png',
       description:
         '重新生成所有资产参考图，覆盖现有内容。适用于想要完全改变风格或重新构思资产的情况。',
     },
     {
       key: 'generateRemaining' as const,
       titlePrefix: '生成剩余参考图',
-      icon: 'http://oss-api-audio.zuidie.net/h5/drama/94008814ae6550281af623c4495a12cf/14d7e8c0bc590114f2e92b1b1315ef72.png',
+      icon: 'https://oss-api-audio.zuidie.net/h5/drama/94008814ae6550281af623c4495a12cf/14d7e8c0bc590114f2e92b1b1315ef72.png',
     },
   ],
   descriptionMutedColor: '#8d8c91',

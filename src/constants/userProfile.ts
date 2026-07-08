@@ -22,5 +22,5 @@ export const USER_PROFILE_PAGE = {
   defaultNickname: '创作者2177',
   defaultPhone: '178****2280',
   cameraBadgeIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/83e4daab3f8efa8e44d7d9f4b52c93df/fa3f95ee1e54ec6966dbc209531fbb31.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/83e4daab3f8efa8e44d7d9f4b52c93df/fa3f95ee1e54ec6966dbc209531fbb31.png',
 } as const

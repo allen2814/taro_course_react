@@ -19,7 +19,7 @@ export const CREATE_STORY_STORYBOARD_STEP = {
   animationWidth: 160,
   animationHeight: 153,
   animationImage:
-    'http://oss-api-audio.zuidie.net/h5/drama/398c34aa5acc917156c75c12594d5fca/55a2db0a25884fe4d10685658f02f9eb.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/398c34aa5acc917156c75c12594d5fca/55a2db0a25884fe4d10685658f02f9eb.png',
   animationToProgressGap: 16,
   progressToTipGap: 4,
   progressLabel: '分镜表生成中',
@@ -68,7 +68,7 @@ export const CREATE_STORY_STORYBOARD_STEP = {
   footerButtonGap: 14,
   prevButtonSize: 52,
   prevButtonIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/dddd9ae6e40ef7145333e2aca09be3f5/bfe8aa2ee6203c231c3bae1f1a3fa189.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/dddd9ae6e40ef7145333e2aca09be3f5/bfe8aa2ee6203c231c3bae1f1a3fa189.png',
   batchButtonWidth: 175,
   batchButtonHeight: 52,
   batchButtonRadius: 26,
@@ -93,21 +93,21 @@ export const CREATE_STORY_STORYBOARD_STEP = {
   composeButtonDisabledTextColor: '#8d8c91',
   icons: {
     reorder:
-      'http://oss-api-audio.zuidie.net/h5/drama/ca680f83f880ce101d79d25ed583952c/f0830ec0cf16e9db9493eb19ec817dca.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/ca680f83f880ce101d79d25ed583952c/f0830ec0cf16e9db9493eb19ec817dca.png',
     editor:
-      'http://oss-api-audio.zuidie.net/h5/drama/b6f2d90d58715669f01dff8e2ff4a9d5/b204a63fca122da28fed38d8a8dc621c.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/b6f2d90d58715669f01dff8e2ff4a9d5/b204a63fca122da28fed38d8a8dc621c.png',
     coverPending:
-      'http://oss-api-audio.zuidie.net/h5/drama/55b17b4e6567240e97203dd8f6adabed/c5e0e787c2170ed43f4155b482ce0b76.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/55b17b4e6567240e97203dd8f6adabed/c5e0e787c2170ed43f4155b482ce0b76.png',
     more:
-      'http://oss-api-audio.zuidie.net/h5/drama/5c613127abdb0c36f987492b23d718ed/33dd0c0ddb00f0b705157138a34fc56a.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/5c613127abdb0c36f987492b23d718ed/33dd0c0ddb00f0b705157138a34fc56a.png',
     newBadge:
-      'http://oss-api-audio.zuidie.net/h5/drama/3b3dec85add944feb2743d2186334b7f/32b65de84c32b6f7db2f6693001b02e0.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/3b3dec85add944feb2743d2186334b7f/32b65de84c32b6f7db2f6693001b02e0.png',
     moveUp:
-      'http://oss-api-audio.zuidie.net/h5/drama/a7d0f80d7d7063fba34730d1cfc063db/8778fa414de1675c3e3d75699e3c9403.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/a7d0f80d7d7063fba34730d1cfc063db/8778fa414de1675c3e3d75699e3c9403.png',
     moveDown:
-      'http://oss-api-audio.zuidie.net/h5/drama/728fa40d6c85f7c060caf4a5a06531d4/50bbd9350042e173fe6cdbc27d9ae365.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/728fa40d6c85f7c060caf4a5a06531d4/50bbd9350042e173fe6cdbc27d9ae365.png',
     saveAndExit:
-      'http://oss-api-audio.zuidie.net/h5/drama/ca680f83f880ce101d79d25ed583952c/f0830ec0cf16e9db9493eb19ec817dca.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/ca680f83f880ce101d79d25ed583952c/f0830ec0cf16e9db9493eb19ec817dca.png',
     star: CREATE_STORY_ASSETS_STEP.icons.star,
     starSize: CREATE_STORY_ASSETS_STEP.icons.starSize,
   },

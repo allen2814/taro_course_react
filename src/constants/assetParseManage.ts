@@ -26,9 +26,9 @@ export const ASSET_PARSE_MANAGE_SHEET = {
   cancelBackground: '#393939',
   icons: {
     edit:
-      'http://oss-api-audio.zuidie.net/h5/drama/76eafd6c38ed5ce04db46ed17c8fc9ff/8c4f692abbedd982b87fb9658428bfd0.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/76eafd6c38ed5ce04db46ed17c8fc9ff/8c4f692abbedd982b87fb9658428bfd0.png',
     delete:
-      'http://oss-api-audio.zuidie.net/h5/drama/7d979af2f91334d17b02f7b776814b0c/460dc26d5ea6376e791a933189fe0d5d.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/7d979af2f91334d17b02f7b776814b0c/460dc26d5ea6376e791a933189fe0d5d.png',
   },
 } as const
 

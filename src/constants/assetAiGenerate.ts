@@ -67,7 +67,7 @@ export const ASSET_AI_GENERATE_PAGE = {
   redrawButtonBackground: '#6366f126',
   redrawIconSize: 13,
   redrawIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/1c70f09fe6727377f3e295dec48932c3/414f5b71edda9930165d0b12b4b6cd19.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/1c70f09fe6727377f3e295dec48932c3/414f5b71edda9930165d0b12b4b6cd19.png',
   previewToResultsGap: 12,
   resultItemSize: 56,
   resultItemRadius: 12,
@@ -78,10 +78,10 @@ export const ASSET_AI_GENERATE_PAGE = {
   resultSelectedIconSize: 15,
   resultSelectedIconInset: 5,
   resultSelectedIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/00d24d0a203de149d4598d771d058444/0915bc50e1bb59079be5098bb8b4dbff.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/00d24d0a203de149d4598d771d058444/0915bc50e1bb59079be5098bb8b4dbff.png',
   resultPreviewBackground: '#D9D9D9',
   previewIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/79be6894ef8b2797e992b9f265f4ac71/46490ef1f884fa0926717bab7657f743.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/79be6894ef8b2797e992b9f265f4ac71/46490ef1f884fa0926717bab7657f743.png',
   promptEditPopup: {
     width: 343,
     height: 299,
@@ -101,9 +101,9 @@ export const ASSET_AI_GENERATE_PAGE = {
     addButtonPadding: 16,
     addIconSize: 19.5,
     addIcon:
-      'http://oss-api-audio.zuidie.net/h5/drama/0b358693cb9088397722d78739e58ad4/24e6351108f5a82edb7536c33419023f.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/0b358693cb9088397722d78739e58ad4/24e6351108f5a82edb7536c33419023f.png',
     starIcon:
-      'http://oss-api-audio.zuidie.net/h5/drama/c491f9f3634d4a6b2b302bb89139865c/a00bbafeedbf6dd2b2ea97967fd17251.png',
+      'https://oss-api-audio.zuidie.net/h5/drama/c491f9f3634d4a6b2b302bb89139865c/a00bbafeedbf6dd2b2ea97967fd17251.png',
     starSize: 11,
     generateButtonPaddingY: 5,
     generateButtonPaddingX: 25,

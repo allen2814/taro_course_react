@@ -16,7 +16,7 @@ export const POINTS_RECHARGE_PAGE = {
   panelWidth: 343,
   panelHeight: 127,
   panelBackground:
-    'http://oss-api-audio.zuidie.net/h5/drama/12e545da1f0d650991e44592c60cd2b4/4c12795d5e9f916b99d0b8a05fafcf71.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/12e545da1f0d650991e44592c60cd2b4/4c12795d5e9f916b99d0b8a05fafcf71.png',
   panelPaddingTop: 21,
   panelPaddingBottom: 21,
   panelPaddingLeft: 12,
@@ -41,7 +41,7 @@ export const POINTS_RECHARGE_PAGE = {
   buyButtonRadius: 20,
   buyBackground: '#6366F1',
   arrowIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/b9caf8d5e1f2f58768e53a2af90a8960/3db43f44555892f6f50a42d63abec222.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/b9caf8d5e1f2f58768e53a2af90a8960/3db43f44555892f6f50a42d63abec222.png',
   arrowSize: 15,
   arrowGap: 10,
   checkboxUnchecked: LOGIN_POPUP.checkboxUnchecked,
@@ -68,13 +68,13 @@ export const POINTS_RECHARGE_PAGE = {
       id: 'image',
       title: '图像生成',
       description: '一键定调，生成电影级剧照与分镜参考图',
-      icon: 'http://oss-api-audio.zuidie.net/h5/drama/5c38ab25da8046dff72c37d3066d20d5/c5c7f3a031f6c4b138e92a9ab4b0bebd.png',
+      icon: 'https://oss-api-audio.zuidie.net/h5/drama/5c38ab25da8046dff72c37d3066d20d5/c5c7f3a031f6c4b138e92a9ab4b0bebd.png',
     },
     {
       id: 'video',
       title: '视频创作',
       description: 'Seedance 2.0 原生驱动，体验电影级创作效果',
-      icon: 'http://oss-api-audio.zuidie.net/h5/drama/bd2fdbdc4df1526b34a6684587573633/2999f7ffa227c032fa70893485943c32.png',
+      icon: 'https://oss-api-audio.zuidie.net/h5/drama/bd2fdbdc4df1526b34a6684587573633/2999f7ffa227c032fa70893485943c32.png',
     },
   ],
 } as const

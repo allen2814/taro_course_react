@@ -27,7 +27,7 @@ export const CREATE_STORY_PREVIEW_STEP = {
   contentWidth: CREATE_STORY_PAGE.contentWidth,
   animationSize: 142,
   animationGif:
-    'http://oss-api-audio.zuidie.net/h5/drama/fa7741d10163479c479d01aa1c4a7bb5/386a5061c60ba1dc100eda8e27fa002d.gif',
+    'https://oss-api-audio.zuidie.net/h5/drama/fa7741d10163479c479d01aa1c4a7bb5/386a5061c60ba1dc100eda8e27fa002d.gif',
   animationToProgressBarGap: 84,
   progressLabelHeight: 13,
   progressTrackHeight: 8,
@@ -93,21 +93,21 @@ export const CREATE_STORY_PREVIEW_STEP = {
   downloadOptions: [
     {
       key: 'fullFilm' as const,
-      icon: 'http://oss-api-audio.zuidie.net/h5/drama/94008814ae6550281af623c4495a12cf/14d7e8c0bc590114f2e92b1b1315ef72.png',
+      icon: 'https://oss-api-audio.zuidie.net/h5/drama/94008814ae6550281af623c4495a12cf/14d7e8c0bc590114f2e92b1b1315ef72.png',
       title: '完整成片',
       sizeLabel: '0.9 MB',
       description: '下载系统自动拼接后的最终视频成品',
     },
     {
       key: 'storyboardVideos' as const,
-      icon: 'http://oss-api-audio.zuidie.net/h5/drama/99c302af83c86f71c96bc1da4e369bcd/e76356523b101748ba4b09818c7b7c83.png',
+      icon: 'https://oss-api-audio.zuidie.net/h5/drama/99c302af83c86f71c96bc1da4e369bcd/e76356523b101748ba4b09818c7b7c83.png',
       title: '所有分镜视频',
       sizeLabel: '1.8 MB',
       description: '导出各个镜头对应的独立原始视频',
     },
   ],
   saveExitIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/896827bf69ee73391749d80b7a291314/9a9b5a9e044fd95fab4b7fc1824ea460.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/896827bf69ee73391749d80b7a291314/9a9b5a9e044fd95fab4b7fc1824ea460.png',
   mockShots: [
     {
       id: 'film-shot-1',

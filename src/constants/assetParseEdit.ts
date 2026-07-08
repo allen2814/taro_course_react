@@ -38,19 +38,19 @@ export const ASSET_PARSE_EDIT_PAGE = {
   saveButtonRadius: 26,
   saveBackground: '#6366F1',
   uploadIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/79be6894ef8b2797e992b9f265f4ac71/46490ef1f884fa0926717bab7657f743.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/79be6894ef8b2797e992b9f265f4ac71/46490ef1f884fa0926717bab7657f743.png',
   uploadActionButtonSize: 34,
   uploadActionButtonGap: 20,
   uploadActionBottom: 16,
   uploadActionRight: 12,
   uploadPreviewIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/d7da137991ce3bb17ebf94c767dc0939/07d3f5ad45edf26923c0e97b7e24b978.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/d7da137991ce3bb17ebf94c767dc0939/07d3f5ad45edf26923c0e97b7e24b978.png',
   uploadReplaceIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/9d4b7b3309d9694b7751931968583a61/ed80cb74d2271cd4c2f3480c9bfab9d5.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/9d4b7b3309d9694b7751931968583a61/ed80cb74d2271cd4c2f3480c9bfab9d5.png',
   imagePreviewDownloadBottom: 54,
   imagePreviewDownloadSize: 40,
   imagePreviewDownloadIcon:
-    'http://oss-api-audio.zuidie.net/h5/drama/57c5462015f625855b44e36284ec2a21/8e3f9d263521ad7532fa2a16952ecf8f.png',
+    'https://oss-api-audio.zuidie.net/h5/drama/57c5462015f625855b44e36284ec2a21/8e3f9d263521ad7532fa2a16952ecf8f.png',
   imageSelectedEvent: 'assetParseImageSelected',
   nameEditPopup: {
     width: 343,
@@ -116,17 +116,17 @@ export const ASSET_IMAGE_ADD_METHOD_SHEET = {
     {
       key: 'ai',
       label: 'AI生成',
-      icon: 'http://oss-api-audio.zuidie.net/h5/drama/a87e460b514cc3c674c1a7a400e518bb/4547826d9b79e27334fa62f69afab777.png',
+      icon: 'https://oss-api-audio.zuidie.net/h5/drama/a87e460b514cc3c674c1a7a400e518bb/4547826d9b79e27334fa62f69afab777.png',
     },
     {
       key: 'camera',
       label: '拍照',
-      icon: 'http://oss-api-audio.zuidie.net/h5/drama/83e4daab3f8efa8e44d7d9f4b52c93df/fa3f95ee1e54ec6966dbc209531fbb31.png',
+      icon: 'https://oss-api-audio.zuidie.net/h5/drama/83e4daab3f8efa8e44d7d9f4b52c93df/fa3f95ee1e54ec6966dbc209531fbb31.png',
     },
     {
       key: 'album',
       label: '从本地相册选择',
-      icon: 'http://oss-api-audio.zuidie.net/h5/drama/c806bbf3c5483dabd4d5e8372212f3e4/811176c9a82ec4e1217a230169f7b46c.png',
+      icon: 'https://oss-api-audio.zuidie.net/h5/drama/c806bbf3c5483dabd4d5e8372212f3e4/811176c9a82ec4e1217a230169f7b46c.png',
     },
   ],
 } as const
