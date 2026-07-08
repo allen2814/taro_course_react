@@ -9,12 +9,27 @@ import {
 
 const { cardWidth, cardHeight, sideDrop, sideRotate } = HOME_CAROUSEL
 const SWIPE_THRESHOLD = 40
+const TRANSITION_MS = 300
 
 function getRelativeIndex(index: number, current: number, total: number) {
   let diff = index - current
   if (diff > total / 2) diff -= total
   if (diff < -total / 2) diff += total
   return diff
+}
+
+function getWrapItemIds(prevCurrent: number, nextCurrent: number, total: number) {
+  const wrapIds = new Set<string>()
+
+  HOME_CAROUSEL_ITEMS.forEach((item, index) => {
+    const oldRelative = getRelativeIndex(index, prevCurrent, total)
+    const newRelative = getRelativeIndex(index, nextCurrent, total)
+    if (Math.abs(newRelative - oldRelative) > 1) {
+      wrapIds.add(item.id)
+    }
+  })
+
+  return wrapIds
 }
 
 function getSlideTransform(relativeIndex: number) {
@@ -48,12 +63,29 @@ function getSlideTransform(relativeIndex: number) {
 
 export function HomeCoverCarousel() {
   const [current, setCurrent] = useState(0)
+  const [noTransitionIds, setNoTransitionIds] = useState<Set<string>>(() => new Set())
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(() => new Set())
   const touchStartX = useRef(0)
   const total = HOME_CAROUSEL_ITEMS.length
 
   const goTo = useCallback(
     (direction: 1 | -1) => {
-      setCurrent((prev) => (prev + direction + total) % total)
+      setCurrent((prev) => {
+        const next = (prev + direction + total) % total
+        const wrapIds = getWrapItemIds(prev, next, total)
+
+        if (wrapIds.size > 0) {
+          setNoTransitionIds(wrapIds)
+          setHiddenIds(wrapIds)
+
+          setTimeout(() => {
+            setNoTransitionIds(new Set())
+            setHiddenIds(new Set())
+          }, 20)
+        }
+
+        return next
+      })
     },
     [total],
   )
@@ -81,16 +113,24 @@ export function HomeCoverCarousel() {
         if (Math.abs(relativeIndex) > 1) return null
 
         const slideStyle = getSlideTransform(relativeIndex)
+        const isNoTransition = noTransitionIds.has(item.id)
+        const isHidden = hiddenIds.has(item.id)
+        const opacity = isHidden ? 0 : slideStyle.opacity
 
         return (
           <View
             key={item.id}
-            className='absolute left-1/2 top-0 box-border origin-center overflow-hidden rounded-[16px] border-2 border-solid border-white bg-[lightgray] transition-[transform,opacity] duration-300 ease-out'
+            className='absolute left-1/2 top-0 box-border origin-center overflow-hidden rounded-[16px] border-2 border-solid border-white bg-[lightgray]'
             style={{
               width: `${cardWidth}px`,
               height: `${cardHeight}px`,
               marginLeft: `-${cardWidth / 2}px`,
-              ...slideStyle,
+              transform: slideStyle.transform,
+              zIndex: slideStyle.zIndex,
+              opacity,
+              transition: isNoTransition
+                ? 'opacity 300ms ease-out'
+                : `transform ${TRANSITION_MS}ms ease-out, opacity ${TRANSITION_MS}ms ease-out`,
             }}
           >
             <Image className='block h-full w-full' src={item.cover} mode='aspectFill' />
