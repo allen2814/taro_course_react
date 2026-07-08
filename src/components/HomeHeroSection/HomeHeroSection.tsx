@@ -1,11 +1,14 @@
-import { Text, View } from '@tarojs/components'
+import { Image, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 
 import { HomeCoverCarousel } from '@/components/HomeCoverCarousel/HomeCoverCarousel'
 import { HOME_CAROUSEL } from '@/constants/homeCarousel'
 import { createStoryAssetId, getCreateStoryPath } from '@/utils/storyAssetStore'
 
-const { regionTop } = HOME_CAROUSEL
+const { regionTop, cardHeight, sideDrop, heroTextMarginTop, heroBottomEffect } = HOME_CAROUSEL
+const carouselHeight = cardHeight + sideDrop
+const heroBottomEffectTop =
+  carouselHeight + heroTextMarginTop - heroBottomEffect.titleGap - heroBottomEffect.height
 
 export function HomeHeroSection() {
   const handleStartStory = () => {
@@ -14,9 +17,27 @@ export function HomeHeroSection() {
 
   return (
     <View className='absolute left-0 box-border w-full' style={{ top: `${regionTop}px` }}>
-      <HomeCoverCarousel />
+      <View className='relative box-border w-full'>
+        <Image
+          className='pointer-events-none absolute left-1/2 box-border -translate-x-1/2'
+          style={{
+            top: `${heroBottomEffectTop}px`,
+            width: `${heroBottomEffect.width}px`,
+            height: `${heroBottomEffect.height}px`,
+            zIndex: 1,
+          }}
+          src={heroBottomEffect.image}
+          mode='aspectFill'
+        />
 
-      <View className='mt-[16px] box-border flex w-full flex-col self-stretch px-[16px]'>
+        <View className='relative z-[2] box-border w-full'>
+          <HomeCoverCarousel />
+        </View>
+
+        <View
+          className='relative z-[2] box-border flex w-full flex-col self-stretch px-[16px]'
+          style={{ marginTop: `${heroTextMarginTop}px` }}
+        >
         <Text className='self-stretch text-center text-[25px] font-medium leading-normal text-[#f7f7f7]'>
           一句话生成你的短剧
         </Text>
@@ -30,6 +51,7 @@ export function HomeHeroSection() {
           onClick={handleStartStory}
         >
           <Text className='text-[15px] font-bold leading-normal text-white'>立即开启新故事</Text>
+        </View>
         </View>
       </View>
     </View>

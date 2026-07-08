@@ -41,6 +41,15 @@ export const HOME_CAROUSEL = {
   sideRotate: 10,
   /** 轮播区域顶边距屏幕顶部 */
   regionTop: 128,
+  /** 轮播下方到底部背景效果图与标题的间距 */
+  heroTextMarginTop: 16,
+  heroBottomEffect: {
+    width: 287,
+    height: 106,
+    titleGap: 14,
+    image:
+      'https://oss-api-audio.zuidie.net/h5/drama/e7507de9784c7b0077010cf897896cb0/2834b102d6afe1c1a4deb5daa14584cb.png',
+  },
 } as const
 
 const { cardWidth, cardHeight, gap, sideRotate } = HOME_CAROUSEL
