@@ -116,24 +116,33 @@ export function CreateStoryStoryboardStep({
       delete: '删除',
     }
 
-    if (actionTarget) {
-      if (action === 'delete') {
-        setItems((prev) => reindexStoryboardItems(prev.filter((item) => item.id !== actionTarget.id)))
-        onStoryboardChanged?.()
-      } else if (action === 'insertAbove' || action === 'insertBelow') {
-        setItems((prev) => {
-          const targetIndex = prev.findIndex((item) => item.id === actionTarget.id)
-          if (targetIndex < 0) {
-            return prev
-          }
+    if (!actionTarget) {
+      return
+    }
 
-          const next = [...prev]
-          const insertIndex = action === 'insertAbove' ? targetIndex : targetIndex + 1
-          next.splice(insertIndex, 0, createNewStoryboardItem())
-          return reindexStoryboardItems(next)
-        })
-        onStoryboardChanged?.()
-      }
+    if (action === 'edit') {
+      void Taro.navigateTo({
+        url: getStoryboardEditorPath({ index: actionTarget.index, title: actionTarget.title }),
+      })
+      return
+    }
+
+    if (action === 'delete') {
+      setItems((prev) => reindexStoryboardItems(prev.filter((item) => item.id !== actionTarget.id)))
+      onStoryboardChanged?.()
+    } else if (action === 'insertAbove' || action === 'insertBelow') {
+      setItems((prev) => {
+        const targetIndex = prev.findIndex((item) => item.id === actionTarget.id)
+        if (targetIndex < 0) {
+          return prev
+        }
+
+        const next = [...prev]
+        const insertIndex = action === 'insertAbove' ? targetIndex : targetIndex + 1
+        next.splice(insertIndex, 0, createNewStoryboardItem())
+        return reindexStoryboardItems(next)
+      })
+      onStoryboardChanged?.()
     }
 
     void Taro.showToast({ title: labels[action], icon: 'none' })
