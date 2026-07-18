@@ -105,7 +105,7 @@ export function CreateStoryStoryboardFooter({
               starIcon={icons.star}
               starSize={icons.starSize}
               gap={2}
-              textClassName='shrink-0 whitespace-nowrap text-[15px] font-medium leading-none text-[#ffffff]'
+              textClassName='shrink-0 whitespace-nowrap text-[11px] font-medium leading-none text-[#ffffff]'
             />
           ) : null}
         </View>

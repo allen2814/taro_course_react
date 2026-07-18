@@ -29,7 +29,6 @@ export function AssetDetailDeleteConfirmPopup({
     confirmBackground,
     confirmWidth,
     buttonPaddingY,
-    buttonPaddingX,
   } = ASSET_DETAIL_PAGE.deleteConfirm
 
   if (!visible) {
