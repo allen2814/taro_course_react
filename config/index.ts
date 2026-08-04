@@ -98,9 +98,17 @@ export default defineConfig<'vite'>(async (merge) => {
       /** 大图走独立资源路径，避免 import 被内联成 data URL（小程序 <image> 易异常） */
       viteConfig.build ??= {}
       viteConfig.build.assetsInlineLimit = 0
+      /** 允许内网穿透域名访问 H5 开发服务 */
+      viteConfig.server ??= {}
+      viteConfig.server.allowedHosts = [
+        'rap3hi.easyipx.zuidie.net',
+        '.easyipx.zuidie.net',
+        'localhost',
+        '.localhost',
+      ]
     },
     copy: {
-      patterns: [{ from: 'src/assets/index/', to: 'assets/index/' }],
+      patterns: [],
       options: {},
     },
     framework: 'react',

@@ -4,7 +4,7 @@
   "description": "Taro Weapp",
   "appid": "wx8e9e21ce2f4bbd5a",
   "setting": {
-    "urlCheck": true,
+    "urlCheck": false,
     "es6": true,
     "enhance": true,
     "compileHotReLoad": false,
